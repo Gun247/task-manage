@@ -14,6 +14,7 @@ import {
   ListTodo,
   Plus,
   Settings2,
+  ShieldCheck,
 } from "lucide-react";
 import { AuthGate } from "@/components/auth-gate";
 import { ProjectSwitcher } from "@/components/project-switcher";
@@ -54,7 +55,8 @@ type NavItemId =
   | "tasks"
   | "timeline"
   | "history"
-  | "manage";
+  | "manage"
+  | "permissions";
 
 const navItems: Array<{
   id: NavItemId;
@@ -100,6 +102,13 @@ const navItems: Array<{
     match: (pathname) => pathname === "/projects/manage",
     manageOnly: true,
   },
+  {
+    id: "permissions",
+    label: "จัดการสิทธิ",
+    icon: ShieldCheck,
+    match: (pathname) => pathname.startsWith("/permissions"),
+    manageOnly: true,
+  },
 ];
 
 const navGroups: Array<{
@@ -120,13 +129,14 @@ const navGroups: Array<{
   {
     id: "system",
     label: "ระบบ",
-    itemIds: ["manage"],
+    itemIds: ["manage", "permissions"],
   },
 ];
 
 function resolveHref(id: NavItemId, projectId: string | null) {
   if (id === "dashboard") return "/dashboard";
   if (id === "manage") return "/projects/manage";
+  if (id === "permissions") return "/permissions";
   // Always open the project picker so users can switch projects anytime.
   if (id === "projects") return "/projects";
   if (id === "tasks") {
@@ -529,6 +539,7 @@ function DesktopSidebar({
 function resolvePageTitle(pathname: string) {
   if (pathname.startsWith("/dashboard")) return "Dashboard";
   if (pathname.startsWith("/projects/manage")) return "จัดการโปรเจกต์";
+  if (pathname.startsWith("/permissions")) return "จัดการสิทธิ";
   if (pathname.startsWith("/projects")) return "เลือกโปรเจกต์";
   if (pathname.startsWith("/tasks")) return "รายการ";
   if (pathname.startsWith("/timeline")) return "สรุป Timeline";
@@ -543,6 +554,9 @@ function resolvePageIcon(pathname: string) {
   }
   if (pathname.startsWith("/projects/manage")) {
     return <Settings2 className={className} />;
+  }
+  if (pathname.startsWith("/permissions")) {
+    return <ShieldCheck className={className} />;
   }
   if (pathname.startsWith("/projects")) {
     return <FolderKanban className={className} />;
