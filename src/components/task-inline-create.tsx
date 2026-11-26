@@ -316,7 +316,7 @@ export function TaskInlineCreate({
 
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
-                <span className={fieldLabelClass}>Type</span>
+                <span className={fieldLabelClass}>ตำแหน่ง / หน้าที่</span>
                 <TaskTypeMultiSelect
                   options={taskTypes}
                   value={form.taskTypes}

@@ -496,7 +496,7 @@ function DesktopSidebar({
                     aria-hidden
                   />
                 ) : (
-                  <p className="px-3 text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
+                  <p className="px-3 text-caption font-semibold tracking-wider text-slate-400">
                     {group.label}
                   </p>
                 )}

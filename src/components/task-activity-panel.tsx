@@ -49,10 +49,13 @@ export function TaskActivityPanel({
     };
   }, [task.id, onCommentsChange]);
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
   async function handlePost() {
     const trimmed = body.trim();
     if (!trimmed || posting) return;
     setPosting(true);
+    setActionError(null);
     try {
       const response = await fetch(`/api/tasks/${task.id}/comments`, {
         method: "POST",
@@ -66,7 +69,7 @@ export function TaskActivityPanel({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "บันทึกความคิดเห็นไม่สำเร็จ");
+        setActionError(data?.error ?? "บันทึกความคิดเห็นไม่สำเร็จ");
         return;
       }
       const created = (await response.json()) as TaskComment;
@@ -84,6 +87,7 @@ export function TaskActivityPanel({
   async function handleDelete(commentId: string) {
     if (deletingId) return;
     setDeletingId(commentId);
+    setActionError(null);
     try {
       const response = await fetch(
         `/api/tasks/${task.id}/comments/${commentId}`,
@@ -93,7 +97,7 @@ export function TaskActivityPanel({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "ลบความคิดเห็นไม่สำเร็จ");
+        setActionError(data?.error ?? "ลบความคิดเห็นไม่สำเร็จ");
         return;
       }
       setComments((current) => {
@@ -114,6 +118,18 @@ export function TaskActivityPanel({
 
   return (
     <div className="space-y-3">
+      {actionError ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            className="shrink-0 font-medium hover:underline"
+            onClick={() => setActionError(null)}
+          >
+            ปิด
+          </button>
+        </div>
+      ) : null}
       <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
         {tabs.map((item) => (
           <button

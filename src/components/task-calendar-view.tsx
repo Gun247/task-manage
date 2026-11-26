@@ -841,7 +841,7 @@ export function TaskCalendarView({
                           {task.name}
                         </span>
                         {task.description ? (
-                          <span className="mt-0.5 block line-clamp-2 text-micro leading-relaxed text-amber-900/70">
+                          <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-amber-900/70">
                             <LinkifiedText text={task.description} />
                           </span>
                         ) : null}
@@ -876,7 +876,7 @@ export function TaskCalendarView({
                           {task.name}
                         </span>
                         {task.description ? (
-                          <span className="mt-0.5 block line-clamp-2 text-micro leading-relaxed text-emerald-900/70">
+                          <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-emerald-900/70">
                             <LinkifiedText text={task.description} />
                           </span>
                         ) : null}

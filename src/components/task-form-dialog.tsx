@@ -198,16 +198,20 @@ export function TaskFormDialog({
     setNewSubtaskName("");
     setNewSubtaskAssigneeIds([]);
     setWatching(false);
+    setFormError(null);
   }, [open, task, priorities, statuses, taskTypes, defaultStatusId]);
+
+  const [formError, setFormError] = useState<string | null>(null);
 
   async function toggleWatch() {
     if (!task || watchBusy) return;
     const currentId = readCurrentMemberId();
     if (!currentId) {
-      window.alert("เข้าสู่ระบบด้วยเลขพนักงานก่อน Watch");
+      setFormError("เข้าสู่ระบบด้วยเลขพนักงานก่อน Watch");
       return;
     }
     setWatchBusy(true);
+    setFormError(null);
     try {
       const response = await fetch(`/api/tasks/${task.id}/watch`, {
         method: "PUT",
@@ -221,7 +225,7 @@ export function TaskFormDialog({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "อัปเดต Watch ไม่สำเร็จ");
+        setFormError(data?.error ?? "อัปเดต Watch ไม่สำเร็จ");
         return;
       }
       setWatching(!watching);
@@ -263,7 +267,8 @@ export function TaskFormDialog({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "ลบ task ไม่สำเร็จ");
+        setDeleteConfirmOpen(false);
+        setFormError(data?.error ?? "ลบ task ไม่สำเร็จ");
         return;
       }
       setDeleteConfirmOpen(false);
@@ -297,7 +302,7 @@ export function TaskFormDialog({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "บันทึก task ไม่สำเร็จ");
+        setFormError(data?.error ?? "บันทึก task ไม่สำเร็จ");
         return false;
       }
       setPostReleaseReasonOpen(false);
@@ -345,7 +350,7 @@ export function TaskFormDialog({
         statusChanged: form.statusId !== task.statusId,
       });
       if (gateError) {
-        window.alert(gateError);
+        setFormError(gateError);
         return;
       }
 
@@ -503,6 +508,19 @@ export function TaskFormDialog({
             </div>
           </DialogHeader>
 
+          {formError ? (
+            <div className="mx-5 mt-3 flex shrink-0 items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+              <span>{formError}</span>
+              <button
+                type="button"
+                className="shrink-0 font-medium underline-offset-2 hover:underline"
+                onClick={() => setFormError(null)}
+              >
+                ปิด
+              </button>
+            </div>
+          ) : null}
+
           {task ? (
             <div className="shrink-0 border-b border-slate-100 px-5 pt-2">
               <Tabs value={dialogTab} onValueChange={setDialogTab}>
@@ -634,7 +652,7 @@ export function TaskFormDialog({
                 </Select>
               </div>
               <div>
-                <span className={fieldLabelClass}>Task Type</span>
+                <span className={fieldLabelClass}>ตำแหน่ง / หน้าที่</span>
                 <TaskTypeMultiSelect
                   options={taskTypes}
                   value={form.taskTypes}

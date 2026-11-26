@@ -289,7 +289,7 @@ export function PlanUatImportDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogContent className="flex max-h-[min(92dvh,880px)] w-[calc(100%-1.5rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 px-4 pt-5 pr-12 sm:px-6 sm:pt-6">
+        <DialogHeader className="mb-0 shrink-0 border-b border-slate-100 px-4 py-4 pr-12 sm:px-6">
           <DialogTitle>ดึงจาก Plan UAT</DialogTitle>
           <DialogDescription>
             เลือกช่วงวันที่ ดูตัวอย่าง แล้วปรับสถานะก่อนนำเข้าเป็น task

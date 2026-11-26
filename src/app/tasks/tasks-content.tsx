@@ -19,12 +19,22 @@ import {
   Bookmark,
   Trash2,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
-import { Input, Select } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input, Label, Select } from "@/components/ui/input";
 import { TaskListView } from "@/components/task-list-view";
 import { TaskKanbanView } from "@/components/task-kanban-view";
 import { TaskCalendarView } from "@/components/task-calendar-view";
@@ -149,6 +159,12 @@ export function TasksPageContent() {
   const [filterScope, setFilterScope] = useState<FilterScope>("");
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [selectedSavedFilterId, setSelectedSavedFilterId] = useState("");
+  const [saveFilterOpen, setSaveFilterOpen] = useState(false);
+  const [saveFilterName, setSaveFilterName] = useState("");
+  const [saveFilterSaving, setSaveFilterSaving] = useState(false);
+  const [saveFilterError, setSaveFilterError] = useState<string | null>(null);
+  const [deleteFilterConfirmOpen, setDeleteFilterConfirmOpen] = useState(false);
+  const [deleteFilterDeleting, setDeleteFilterDeleting] = useState(false);
   const [sortMode, setSortMode] = useState<TaskSortMode>("default");
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
@@ -465,44 +481,111 @@ export function TasksPageContent() {
     setSelectedSavedFilterId(saved.id);
   }
 
-  async function handleSaveCurrentFilter() {
+  function openSaveFilterDialog() {
     if (!selectedProjectId) return;
-    const name = window.prompt("ชื่อฟิลเตอร์ที่บันทึก");
-    if (!name?.trim()) return;
-    const response = await fetch("/api/saved-filters", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        projectId: selectedProjectId,
-        filters: { ...filters, scope: filterScope },
-      }),
-    });
-    if (!response.ok) {
-      const data = (await response.json().catch(() => null)) as {
-        error?: string;
-      } | null;
-      window.alert(data?.error ?? "บันทึกฟิลเตอร์ไม่สำเร็จ");
+    setSaveFilterName("");
+    setSaveFilterError(null);
+    setSaveFilterOpen(true);
+  }
+
+  async function handleSaveCurrentFilter(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selectedProjectId || saveFilterSaving) return;
+    const trimmed = saveFilterName.trim();
+    if (!trimmed) {
+      setSaveFilterError("กรุณากรอกชื่อฟิลเตอร์");
       return;
     }
-    const saved = (await response.json()) as SavedFilter;
-    setSavedFilters((current) => [saved, ...current]);
-    setSelectedSavedFilterId(saved.id);
+    setSaveFilterSaving(true);
+    setSaveFilterError(null);
+    try {
+      const response = await fetch("/api/saved-filters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmed,
+          projectId: selectedProjectId,
+          filters: { ...filters, scope: filterScope },
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setSaveFilterError(data?.error ?? "บันทึกฟิลเตอร์ไม่สำเร็จ");
+        return;
+      }
+      const saved = (await response.json()) as SavedFilter;
+      setSavedFilters((current) => [saved, ...current]);
+      setSelectedSavedFilterId(saved.id);
+      setSaveFilterOpen(false);
+      setImportMessage({
+        text: `บันทึกฟิลเตอร์ "${saved.name}" แล้ว`,
+        tone: "success",
+      });
+    } finally {
+      setSaveFilterSaving(false);
+    }
   }
 
   async function handleDeleteSavedFilter() {
-    if (!selectedSavedFilterId) return;
-    const response = await fetch(
-      `/api/saved-filters/${selectedSavedFilterId}`,
-      { method: "DELETE" },
-    );
-    if (!response.ok) {
-      window.alert("ลบฟิลเตอร์ไม่สำเร็จ");
-      return;
+    if (!selectedSavedFilterId || deleteFilterDeleting) return;
+    setDeleteFilterDeleting(true);
+    try {
+      const target = savedFilters.find((item) => item.id === selectedSavedFilterId);
+      const response = await fetch(
+        `/api/saved-filters/${selectedSavedFilterId}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) {
+        setImportMessage({ text: "ลบฟิลเตอร์ไม่สำเร็จ", tone: "error" });
+        return;
+      }
+      setSavedFilters((current) =>
+        current.filter((item) => item.id !== selectedSavedFilterId),
+      );
+      setSelectedSavedFilterId("");
+      setDeleteFilterConfirmOpen(false);
+      if (target) {
+        setImportMessage({
+          text: `ลบฟิลเตอร์ "${target.name}" แล้ว`,
+          tone: "success",
+        });
+      }
+    } finally {
+      setDeleteFilterDeleting(false);
     }
-    setSavedFilters((current) =>
-      current.filter((item) => item.id !== selectedSavedFilterId),
-    );
+  }
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.statusId) count++;
+    if (filters.priorityId) count++;
+    if (filters.assigneeId) count++;
+    if (filters.taskType) count++;
+    if (filters.dateField || filters.date) count++;
+    if (filters.overdue) count++;
+    if (filterScope) count++;
+    return count;
+  }, [filters, filterScope]);
+
+  const selectedSavedFilter = useMemo(
+    () => savedFilters.find((item) => item.id === selectedSavedFilterId) ?? null,
+    [savedFilters, selectedSavedFilterId],
+  );
+
+  function resetFilters() {
+    setFilters({
+      search: "",
+      statusId: "",
+      priorityId: "",
+      assigneeId: "",
+      taskType: "",
+      date: "",
+      dateField: "",
+      overdue: "",
+    });
+    setFilterScope("");
     setSelectedSavedFilterId("");
   }
 
@@ -865,18 +948,17 @@ export function TasksPageContent() {
           </div>
 
           <div
-            className="border border-slate-200/70 bg-slate-50/90 shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
+            className="border-t border-slate-100"
             style={{
               marginTop: filterPanelMt,
-              padding: filterPanelPad,
-              borderRadius: filterPanelRadius,
+              paddingTop: filterPanelPad,
             }}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-0 flex-1 sm:min-w-[14rem] lg:max-w-sm">
+              <div className="relative min-w-0 flex-1 sm:min-w-[14rem] lg:max-w-md">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <Input
-                  className="h-9 rounded-full border-0 bg-white py-0 pl-9 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80"
+                  className="h-9 rounded-xl border-slate-200/90 bg-slate-50/70 py-0 pr-8 pl-9 text-sm leading-9 transition-colors focus-visible:bg-white"
                   placeholder="ค้นหา task..."
                   value={filters.search}
                   onChange={(event) =>
@@ -886,14 +968,94 @@ export function TasksPageContent() {
                     }))
                   }
                 />
+                {filters.search ? (
+                  <button
+                    type="button"
+                    aria-label="ล้างคำค้นหา"
+                    className="absolute top-1/2 right-2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-600"
+                    onClick={() =>
+                      setFilters((current) => ({ ...current, search: "" }))
+                    }
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </div>
+
+              <div className="ml-auto hidden flex-wrap items-center gap-2 md:flex">
+                <Select
+                  aria-label="เรียงลำดับ"
+                  className="h-9 w-auto min-w-[10.5rem] rounded-xl border-slate-200/90 bg-white py-0 text-xs font-medium leading-9 text-slate-700"
+                  value={sortMode}
+                  onChange={(event) =>
+                    setSortMode(event.target.value as TaskSortMode)
+                  }
+                >
+                  {TASK_SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+
+                <div className="inline-flex h-9 items-center rounded-xl border border-slate-200/90 bg-white">
+                  <Select
+                    aria-label="Saved filter"
+                    className="h-full w-40 rounded-none rounded-l-xl border-0 bg-transparent py-0 text-xs font-medium leading-9 text-slate-700 focus-within:ring-0"
+                    value={selectedSavedFilterId}
+                    onChange={(event) => {
+                      const id = event.target.value;
+                      setSelectedSavedFilterId(id);
+                      const saved = savedFilters.find((item) => item.id === id);
+                      if (saved) applySavedFilter(saved);
+                    }}
+                  >
+                    <option value="">Saved filter</option>
+                    {savedFilters.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <span className="h-4 w-px bg-slate-200" aria-hidden />
+                  <button
+                    type="button"
+                    className={cn(
+                      "inline-flex h-full items-center gap-1.5 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-40",
+                      !selectedSavedFilterId && "rounded-r-xl",
+                    )}
+                    onClick={openSaveFilterDialog}
+                    disabled={!selectedProjectId}
+                    title="บันทึกฟิลเตอร์ปัจจุบัน"
+                  >
+                    <Bookmark className="h-3.5 w-3.5" />
+                    บันทึก
+                  </button>
+                  {selectedSavedFilterId ? (
+                    <>
+                      <span className="h-4 w-px bg-slate-200" aria-hidden />
+                      <button
+                        type="button"
+                        className="inline-flex h-full items-center justify-center rounded-r-xl px-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                        onClick={() => setDeleteFilterConfirmOpen(true)}
+                        title="ลบ saved filter ที่เลือก"
+                        aria-label="ลบ saved filter ที่เลือก"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className={cn(
-                  "h-9 shrink-0 rounded-full border-0 bg-white shadow-sm ring-1 ring-slate-200/80",
-                  filtersOpen && "ring-orange-300/70 text-orange-700",
+                  "h-9 shrink-0 rounded-xl border-slate-200/90 bg-white text-xs font-medium",
+                  (filtersOpen || activeFilterCount > 0) &&
+                    "border-primary/40 bg-primary/[0.05] text-primary",
                   motionProgress < 0.45 && "md:hidden",
                 )}
                 onClick={() => setFiltersOpen((open) => !open)}
@@ -902,13 +1064,18 @@ export function TasksPageContent() {
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 ตัวกรอง
+                {activeFilterCount > 0 ? (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption font-semibold text-white">
+                    {activeFilterCount}
+                  </span>
+                ) : null}
               </Button>
             </div>
 
             <div
               id="task-filters"
               className={cn(
-                "flex w-full flex-wrap items-center gap-2 overflow-hidden",
+                "flex w-full flex-wrap items-center gap-1.5 overflow-hidden",
                 filtersOpen ? "flex" : "hidden md:flex",
               )}
               style={{
@@ -925,7 +1092,11 @@ export function TasksPageContent() {
               aria-hidden={!filtersOpen && motionProgress > 0.9}
             >
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-36"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-32",
+                  filters.statusId &&
+                    "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                )}
                 value={filters.statusId}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -942,7 +1113,11 @@ export function TasksPageContent() {
                 ))}
               </Select>
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-32"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-28",
+                  filters.priorityId &&
+                    "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                )}
                 value={filters.priorityId}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -959,7 +1134,11 @@ export function TasksPageContent() {
                 ))}
               </Select>
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-32"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-32",
+                  filters.assigneeId &&
+                    "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                )}
                 value={filters.assigneeId}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -976,7 +1155,11 @@ export function TasksPageContent() {
                 ))}
               </Select>
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-32"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-28",
+                  filters.taskType &&
+                    "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                )}
                 value={filters.taskType}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -985,7 +1168,7 @@ export function TasksPageContent() {
                   }))
                 }
               >
-                <option value="">Type</option>
+                <option value="">ตำแหน่ง / หน้าที่</option>
                 {taskTypes.map((type) => (
                   <option key={type.id} value={type.name}>
                     {type.name}
@@ -995,7 +1178,11 @@ export function TasksPageContent() {
               {view === "list" ? (
                 <>
                   <Select
-                    className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-40"
+                    className={cn(
+                      "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-36",
+                      filters.dateField &&
+                        "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                    )}
                     value={filters.dateField}
                     onChange={(event) =>
                       setFilters((current) => ({
@@ -1013,7 +1200,11 @@ export function TasksPageContent() {
                   <DateInput
                     compact
                     aria-label="กรองวันที่"
-                    className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white shadow-sm ring-1 ring-slate-200/80 sm:w-40"
+                    className={cn(
+                      "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white text-xs sm:w-36",
+                      filters.date &&
+                        "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                    )}
                     value={filters.date}
                     onChange={(event) =>
                       setFilters((current) => ({
@@ -1025,7 +1216,11 @@ export function TasksPageContent() {
                 </>
               ) : null}
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-36"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-32",
+                  filters.overdue &&
+                    "border-red-300 bg-red-50/70 font-medium text-red-700",
+                )}
                 value={filters.overdue}
                 onChange={(event) =>
                   setFilters((current) => ({
@@ -1038,7 +1233,11 @@ export function TasksPageContent() {
                 <option value="overdue">เกินกำหนด</option>
               </Select>
               <Select
-                className="h-9 w-[calc(50%-0.25rem)] rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-40"
+                className={cn(
+                  "h-8 w-[calc(50%-0.2rem)] rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8 sm:w-36",
+                  filterScope &&
+                    "border-primary/40 bg-primary/[0.05] font-medium text-primary",
+                )}
                 value={filterScope}
                 onChange={(event) =>
                   setFilterScope(event.target.value as FilterScope)
@@ -1048,59 +1247,76 @@ export function TasksPageContent() {
                 <option value="postRelease">เคยปรับหลังขึ้น</option>
                 <option value="rework">Modify / HOLD</option>
               </Select>
-              <Select
-                className="h-9 w-full rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-auto sm:min-w-[11rem]"
-                value={sortMode}
-                onChange={(event) =>
-                  setSortMode(event.target.value as TaskSortMode)
-                }
-              >
-                {TASK_SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                className="h-9 min-w-0 flex-1 rounded-full border-0 bg-white py-0 text-sm leading-9 shadow-sm ring-1 ring-slate-200/80 sm:w-44 sm:flex-none"
-                value={selectedSavedFilterId}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  setSelectedSavedFilterId(id);
-                  const saved = savedFilters.find((item) => item.id === id);
-                  if (saved) applySavedFilter(saved);
-                }}
-              >
-                <option value="">Saved filter</option>
-                {savedFilters.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-full border-0 bg-white shadow-sm ring-1 ring-slate-200/80"
-                onClick={() => void handleSaveCurrentFilter()}
-                disabled={!selectedProjectId}
-                title="บันทึกฟิลเตอร์ปัจจุบัน"
-              >
-                <Bookmark className="h-3.5 w-3.5" />
-                บันทึก
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-9 rounded-xl px-2 text-slate-500"
-                onClick={() => void handleDeleteSavedFilter()}
-                disabled={!selectedSavedFilterId}
-                title="ลบ saved filter ที่เลือก"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+
+              {/* Mobile-only sort & saved filter controls */}
+              <div className="flex w-full flex-wrap items-center gap-1.5 pt-1 md:hidden">
+                <Select
+                  aria-label="เรียงลำดับ"
+                  className="h-8 flex-1 rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8"
+                  value={sortMode}
+                  onChange={(event) =>
+                    setSortMode(event.target.value as TaskSortMode)
+                  }
+                >
+                  {TASK_SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label="Saved filter"
+                  className="h-8 flex-1 rounded-lg border-slate-200/90 bg-white py-0 text-xs leading-8"
+                  value={selectedSavedFilterId}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    setSelectedSavedFilterId(id);
+                    const saved = savedFilters.find((item) => item.id === id);
+                    if (saved) applySavedFilter(saved);
+                  }}
+                >
+                  <option value="">Saved filter</option>
+                  {savedFilters.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-lg px-2.5 text-xs"
+                  onClick={openSaveFilterDialog}
+                  disabled={!selectedProjectId}
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  บันทึก
+                </Button>
+                {selectedSavedFilterId ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 rounded-lg px-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    onClick={() => setDeleteFilterConfirmOpen(true)}
+                    aria-label="ลบ saved filter ที่เลือก"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                ) : null}
+              </div>
+
+              {activeFilterCount > 0 || filters.search ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  ล้างตัวกรอง
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -1334,6 +1550,76 @@ export function TasksPageContent() {
             setPostReleaseSaving(false);
           }
         }}
+      />
+
+      <Dialog
+        open={saveFilterOpen}
+        onOpenChange={(open) => {
+          if (saveFilterSaving) return;
+          setSaveFilterOpen(open);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bookmark className="h-4 w-4 text-primary" />
+              บันทึกฟิลเตอร์
+            </DialogTitle>
+            <DialogDescription>
+              ตั้งชื่อฟิลเตอร์เพื่อเรียกใช้เงื่อนไขการกรองปัจจุบันได้ทันที
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveCurrentFilter} className="space-y-4">
+            <div>
+              <Label htmlFor="saved-filter-name">ชื่อฟิลเตอร์ *</Label>
+              <Input
+                id="saved-filter-name"
+                autoFocus
+                placeholder="เช่น งานเกินกำหนดของฉัน, UAT สัปดาห์นี้"
+                value={saveFilterName}
+                onChange={(event) => {
+                  setSaveFilterName(event.target.value);
+                  if (saveFilterError) setSaveFilterError(null);
+                }}
+              />
+            </div>
+            {saveFilterError ? (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {saveFilterError}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saveFilterSaving}
+                onClick={() => setSaveFilterOpen(false)}
+              >
+                ยกเลิก
+              </Button>
+              <Button type="submit" disabled={saveFilterSaving}>
+                {saveFilterSaving ? "กำลังบันทึก..." : "บันทึกฟิลเตอร์"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={deleteFilterConfirmOpen}
+        onOpenChange={(open) => {
+          if (deleteFilterDeleting) return;
+          setDeleteFilterConfirmOpen(open);
+        }}
+        title="ลบฟิลเตอร์ที่บันทึก?"
+        description={
+          selectedSavedFilter
+            ? `ต้องการลบฟิลเตอร์ "${selectedSavedFilter.name}" ออกจากโปรเจกต์นี้หรือไม่`
+            : "ต้องการลบฟิลเตอร์ที่เลือกหรือไม่"
+        }
+        confirmLabel="ลบฟิลเตอร์"
+        loading={deleteFilterDeleting}
+        onConfirm={handleDeleteSavedFilter}
       />
     </AppShell>
   );

@@ -98,7 +98,7 @@ export function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       className={cn(
-        "fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out",
+        "fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[2px] transition-opacity data-[state=open]:animate-[overlay-in_200ms_ease-out_both] data-[state=closed]:animate-[overlay-out_160ms_ease-in_both]",
         className,
       )}
       {...props}
@@ -119,14 +119,14 @@ export function DialogContent({
       <DialogPortal>
         <SheetOverlay
           className={cn(
-            "sheet-overlay bg-slate-900/25",
+            "sheet-overlay bg-slate-900/25 backdrop-blur-[2px]",
             "data-[state=open]:animate-[overlay-in_280ms_ease-out_both]",
             "data-[state=closed]:animate-[overlay-out_240ms_ease-in_both]",
           )}
         />
         <SheetFrame
           className={cn(
-            "sheet-panel fixed z-50 flex flex-col overflow-hidden border border-slate-200 bg-white will-change-transform",
+            "sheet-panel fixed z-50 flex flex-col overflow-hidden border border-slate-200/90 bg-white will-change-transform",
             "inset-x-0 bottom-0 top-auto max-h-[min(92dvh,100%)] w-full rounded-t-2xl pb-[env(safe-area-inset-bottom)] shadow-[0_-16px_48px_-24px_rgba(15,23,42,0.35)]",
             "sm:inset-y-3 sm:right-3 sm:left-auto sm:bottom-3 sm:max-h-none sm:w-[min(32rem,calc(100vw-1.5rem))] sm:rounded-2xl sm:pb-0 sm:shadow-[0_24px_60px_-24px_rgba(15,23,42,0.45)]",
             "data-[state=open]:animate-[sheet-in_520ms_cubic-bezier(0.22,1,0.36,1)_both]",
@@ -136,7 +136,10 @@ export function DialogContent({
           {...props}
         >
           {children}
-          <DialogPrimitive.Close className="absolute top-3.5 right-3.5 z-10 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <DialogPrimitive.Close
+            aria-label="ปิด"
+            className="absolute top-3.5 right-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>
         </SheetFrame>
@@ -149,13 +152,16 @@ export function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 max-h-[min(92dvh,100%)] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-6",
+          "fixed left-1/2 top-1/2 z-50 max-h-[min(92dvh,100%)] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_24px_64px_-20px_rgba(15,23,42,0.28)] focus:outline-none sm:p-6",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+        <DialogPrimitive.Close
+          aria-label="ปิด"
+          className="absolute top-3.5 right-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
@@ -168,7 +174,10 @@ export function DialogHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("mb-4 flex flex-col gap-1", className)} {...props} />
+    <div
+      className={cn("mb-4 flex flex-col gap-1 pr-8", className)}
+      {...props}
+    />
   );
 }
 
@@ -178,7 +187,10 @@ export function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg font-semibold text-primary", className)}
+      className={cn(
+        "text-base font-semibold tracking-tight text-slate-900 sm:text-lg",
+        className,
+      )}
       {...props}
     />
   );
@@ -190,7 +202,22 @@ export function DialogDescription({
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-sm text-slate-500", className)}
+      className={cn("text-sm leading-snug text-slate-500", className)}
+      {...props}
+    />
+  );
+}
+
+export function DialogFooter({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end",
+        className,
+      )}
       {...props}
     />
   );

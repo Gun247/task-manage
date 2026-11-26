@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FolderKanban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -32,10 +34,12 @@ export function ProjectFormDialog({
   const [description, setDescription] = useState("");
   const [theme, setTheme] = useState(DEFAULT_THEME_ID);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const isEditing = Boolean(project);
 
   useEffect(() => {
     if (!open) return;
+    setError(null);
 
     if (project) {
       setName(project.name);
@@ -53,6 +57,7 @@ export function ProjectFormDialog({
     setName("");
     setDescription("");
     setTheme(DEFAULT_THEME_ID);
+    setError(null);
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -60,6 +65,7 @@ export function ProjectFormDialog({
     if (!name.trim()) return;
 
     setSaving(true);
+    setError(null);
 
     const payload = {
       name: name.trim(),
@@ -68,18 +74,24 @@ export function ProjectFormDialog({
       color: themeAccentColor(theme),
     };
 
-    const response = await fetch(
-      project ? `/api/projects/${project.id}` : "/api/projects",
-      {
-        method: project ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
+    try {
+      const response = await fetch(
+        project ? `/api/projects/${project.id}` : "/api/projects",
+        {
+          method: project ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
 
-    setSaving(false);
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setError(data?.error ?? "บันทึกโปรเจกต์ไม่สำเร็จ");
+        return;
+      }
 
-    if (response.ok) {
       const savedProject = await response.json();
       resetForm();
       onSaved(savedProject.id);
@@ -87,6 +99,8 @@ export function ProjectFormDialog({
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("fwf-projects-changed"));
       }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -99,20 +113,38 @@ export function ProjectFormDialog({
       }}
     >
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {isEditing ? "แก้ไขโปรเจกต์" : "สร้างโปรเจกต์ใหม่"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "อัปเดตรายละเอียดและธีมสีของโปรเจกต์"
-              : "เพิ่มโปรเจกต์เพื่อจัดการ task แยกตามงาน — ธีมสีใช้เฉพาะในโปรเจกต์นี้"}
-          </DialogDescription>
+        <DialogHeader className="border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-3">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+              style={{ backgroundColor: themeAccentColor(theme) }}
+            >
+              <FolderKanban className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle>
+                {isEditing ? "แก้ไขโปรเจกต์" : "สร้างโปรเจกต์ใหม่"}
+              </DialogTitle>
+              <DialogDescription>
+                {isEditing
+                  ? "อัปเดตรายละเอียดและธีมสีของโปรเจกต์"
+                  : "เพิ่มโปรเจกต์เพื่อจัดการ task แยกตามงาน"}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
-          <div>
-            <Label htmlFor="project-name">ชื่อโปรเจกต์</Label>
+          {error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="project-name">
+              ชื่อโปรเจกต์ <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="project-name"
               required
@@ -122,38 +154,44 @@ export function ProjectFormDialog({
             />
           </div>
 
-          <div>
+          <div className="space-y-1.5">
             <Label htmlFor="project-description">คำอธิบาย (ไม่บังคับ)</Label>
             <Input
               id="project-description"
-              placeholder="เช่น คำอธิบายโปรเจกต์"
+              placeholder="เช่น คำอธิบายสั้นๆ ของโปรเจกต์"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
           </div>
 
-          <div>
+          <div className="space-y-1.5">
             <Label>ธีมสีของโปรเจกต์</Label>
-            <p className="mt-0.5 mb-2 text-xs text-slate-500">
-              สีจุด/ป้ายโปรเจกต์และธีมหน้า Task มาจากธีมนี้ · หน้ารวมยังเป็นขาวสะอาด
+            <p className="text-xs text-slate-500">
+              สีจุด ป้ายโปรเจกต์ และธีมหน้า Task มาจากธีมนี้ · หน้ารวมยังเป็นพื้นขาวสะอาด
             </p>
             <ProjectThemeField value={theme} onChange={setTheme} />
           </div>
 
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              className="rounded-xl"
               onClick={() => onOpenChange(false)}
+              disabled={saving}
             >
               ยกเลิก
             </Button>
-            <Button type="submit" disabled={saving || !name.trim()}>
+            <Button
+              type="submit"
+              className="rounded-xl"
+              disabled={saving || !name.trim()}
+            >
               <LoadingButtonContent loading={saving} loadingText="กำลังบันทึก...">
-                {isEditing ? "บันทึก" : "สร้างโปรเจกต์"}
+                {isEditing ? "บันทึกการเปลี่ยนแปลง" : "สร้างโปรเจกต์"}
               </LoadingButtonContent>
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

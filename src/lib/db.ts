@@ -44,10 +44,22 @@ export async function listPriorities() {
   return resolveBackend().listPriorities();
 }
 
+export async function createPriority(
+  ...args: Parameters<typeof sheetsRepo.createPriority>
+) {
+  return resolveBackend().createPriority(...args);
+}
+
 export async function updatePriority(
   ...args: Parameters<typeof sheetsRepo.updatePriority>
 ) {
   return resolveBackend().updatePriority(...args);
+}
+
+export async function deletePriority(
+  ...args: Parameters<typeof sheetsRepo.deletePriority>
+) {
+  return resolveBackend().deletePriority(...args);
 }
 
 export async function listStatuses() {

@@ -25,7 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ColorTray, normalizeHex } from "@/components/ui/color-tray";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
 import { LoadingButtonContent } from "@/components/ui/loading";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeManager } from "@/components/theme-manager";
@@ -48,19 +48,35 @@ import {
 } from "@/lib/default-statuses";
 import {
   MEMBER_ROLES,
+  ROLE_DESCRIPTIONS,
   ROLE_LABELS,
   parseMemberRole,
   type MemberRole,
 } from "@/lib/roles";
 import {
+  ArrowLeft,
   Check,
+  Flag,
+  Gauge,
   GripVertical,
+  Layers,
+  Palette,
   Pencil,
   Plus,
+  Search,
+  Settings2,
+  Tags,
   Trash2,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
+
+const ROLE_BADGE_CLASS: Record<MemberRole, string> = {
+  administrator: "bg-violet-50 text-violet-700 ring-violet-200/80",
+  member: "bg-sky-50 text-sky-700 ring-sky-200/80",
+  viewer: "bg-slate-100 text-slate-600 ring-slate-200/80",
+};
 
 const COLOR_OPTIONS = [
   "#EF4444",
@@ -249,6 +265,9 @@ export function SettingsDialog({
   const [deletingStatusId, setDeletingStatusId] = useState<string | null>(null);
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [memberFormOpen, setMemberFormOpen] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberRoleFilter, setMemberRoleFilter] = useState<"" | MemberRole>("");
   const [savingMemberId, setSavingMemberId] = useState<string | null>(null);
   const [deletingTypeId, setDeletingTypeId] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
@@ -258,6 +277,22 @@ export function SettingsDialog({
   const [savingWip, setSavingWip] = useState(false);
   const [projectTheme, setProjectTheme] = useState(DEFAULT_THEME_ID);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [newPriorityLabel, setNewPriorityLabel] = useState("");
+  const [newPriorityColor, setNewPriorityColor] = useState("#64748b");
+  const [addingPriority, setAddingPriority] = useState(false);
+  const [deletingPriorityId, setDeletingPriorityId] = useState<string | null>(
+    null,
+  );
+  const [feedback, setFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
 
   useEffect(() => {
     setOrderedStatuses(statuses);
@@ -266,6 +301,9 @@ export function SettingsDialog({
   useEffect(() => {
     if (!open) {
       setEditingMemberId(null);
+      setMemberFormOpen(false);
+      setMemberSearch("");
+      setMemberRoleFilter("");
       setMemberForm({
         name: "",
         nickname: "",
@@ -419,14 +457,28 @@ export function SettingsDialog({
 
   function resetMemberForm() {
     setEditingMemberId(null);
+    setMemberFormOpen(false);
     setMemberForm({
       name: "",
       nickname: "",
       email: "",
       employeeId: "",
       role: "member",
-      color: COLOR_OPTIONS[2],
+      color: COLOR_OPTIONS[teamMembers.length % COLOR_OPTIONS.length],
     });
+  }
+
+  function startCreateMember() {
+    setEditingMemberId(null);
+    setMemberForm({
+      name: "",
+      nickname: "",
+      email: "",
+      employeeId: "",
+      role: "member",
+      color: COLOR_OPTIONS[teamMembers.length % COLOR_OPTIONS.length],
+    });
+    setMemberFormOpen(true);
   }
 
   function startEditMember(member: TeamMember) {
@@ -439,6 +491,7 @@ export function SettingsDialog({
       role: parseMemberRole(member.role),
       color: member.color,
     });
+    setMemberFormOpen(true);
   }
 
   async function submitMember() {
@@ -465,7 +518,16 @@ export function SettingsDialog({
       setSavingMemberId(null);
       if (response.ok) {
         resetMemberForm();
+        setFeedback({ tone: "success", text: `อัปเดตข้อมูล ${nickname} แล้ว` });
         onChanged();
+      } else {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedback({
+          tone: "error",
+          text: data?.error ?? "บันทึกข้อมูลสมาชิกไม่สำเร็จ",
+        });
       }
       return;
     }
@@ -479,18 +541,37 @@ export function SettingsDialog({
     setAddingMember(false);
     if (response.ok) {
       resetMemberForm();
+      setFeedback({ tone: "success", text: `เพิ่มสมาชิก ${nickname} แล้ว` });
       onChanged();
+    } else {
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      setFeedback({
+        tone: "error",
+        text: data?.error ?? "เพิ่มสมาชิกไม่สำเร็จ",
+      });
     }
   }
 
   async function deleteMember(member: TeamMember) {
     setDeletingMemberId(member.id);
-    await fetch(`/api/team-members/${member.id}`, { method: "DELETE" });
+    const response = await fetch(`/api/team-members/${member.id}`, {
+      method: "DELETE",
+    });
     setDeletingMemberId(null);
     if (editingMemberId === member.id) {
       resetMemberForm();
     }
-    onChanged();
+    if (response.ok) {
+      setFeedback({ tone: "success", text: `ลบ ${member.nickname} แล้ว` });
+      onChanged();
+    } else {
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      setFeedback({ tone: "error", text: data?.error ?? "ลบสมาชิกไม่สำเร็จ" });
+    }
   }
 
   async function addType() {
@@ -518,7 +599,74 @@ export function SettingsDialog({
       method: "DELETE",
     });
     setDeletingTypeId(null);
-    if (response.ok) onChanged();
+    if (!response.ok) {
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      setFeedback({
+        tone: "error",
+        text: data?.error ?? "ลบตำแหน่ง / หน้าที่ไม่สำเร็จ",
+      });
+      return;
+    }
+    setFeedback({ tone: "success", text: `ลบ "${type.name}" แล้ว` });
+    onChanged();
+  }
+
+  async function addPriority() {
+    const color = normalizeHex(newPriorityColor);
+    const label = newPriorityLabel.trim();
+    if (!label || !color || addingPriority) return;
+    setAddingPriority(true);
+    try {
+      const response = await fetch("/api/priorities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label, color }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedback({
+          tone: "error",
+          text: data?.error ?? "เพิ่ม Priority ไม่สำเร็จ",
+        });
+        return;
+      }
+      setNewPriorityLabel("");
+      setFeedback({ tone: "success", text: `เพิ่ม Priority "${label}" แล้ว` });
+      onChanged();
+    } finally {
+      setAddingPriority(false);
+    }
+  }
+
+  async function deletePriority(priority: Priority) {
+    if (priorities.length <= 1 || deletingPriorityId) return;
+    setDeletingPriorityId(priority.id);
+    try {
+      const response = await fetch(`/api/priorities/${priority.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedback({
+          tone: "error",
+          text: data?.error ?? "ลบ Priority ไม่สำเร็จ",
+        });
+        return;
+      }
+      setFeedback({
+        tone: "success",
+        text: `ลบ Priority "${priority.label}" แล้ว`,
+      });
+      onChanged();
+    } finally {
+      setDeletingPriorityId(null);
+    }
   }
 
   const memberBusy = addingMember || savingMemberId !== null;
@@ -553,9 +701,13 @@ export function SettingsDialog({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "บันทึก WIP ไม่สำเร็จ");
+        setFeedback({
+          tone: "error",
+          text: data?.error ?? "บันทึก WIP ไม่สำเร็จ",
+        });
         return;
       }
+      setFeedback({ tone: "success", text: "บันทึก WIP limit แล้ว" });
       onChanged();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("fwf-projects-changed"));
@@ -582,10 +734,14 @@ export function SettingsDialog({
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "บันทึกธีมโปรเจกต์ไม่สำเร็จ");
+        setFeedback({
+          tone: "error",
+          text: data?.error ?? "บันทึกธีมโปรเจกต์ไม่สำเร็จ",
+        });
         setProjectTheme(project.theme || DEFAULT_THEME_ID);
         return;
       }
+      setFeedback({ tone: "success", text: "อัปเดตธีมโปรเจกต์แล้ว" });
       onChanged();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("fwf-projects-changed"));
@@ -595,49 +751,90 @@ export function SettingsDialog({
     }
   }
 
+  const navTabs: Array<{
+    value: string;
+    label: string;
+    icon: typeof Layers;
+    count?: number;
+  }> = [
+    { value: "status", label: "สถานะ", icon: Layers, count: orderedStatuses.length },
+    { value: "team", label: "ทีม", icon: Users, count: teamMembers.length },
+    {
+      value: "type",
+      label: "ตำแหน่ง / หน้าที่",
+      icon: Tags,
+      count: taskTypes.length,
+    },
+    { value: "priority", label: "Priority", icon: Flag, count: priorities.length },
+    { value: "themes", label: "ธีมสี", icon: Palette },
+    { value: "wip", label: "WIP Limit", icon: Gauge },
+  ];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(92dvh,720px)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="mb-0 shrink-0 border-b border-slate-100 px-4 py-4 pr-12 sm:px-6">
-          <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>
-            {project
-              ? `ตั้งค่าโปรเจกต์ ${project.name} — ธีมและ WIP ตามโปรเจกต์นี้`
-              : "จัดการสถานะ ทีม Task Type priority ธีมสี และ WIP"}
-          </DialogDescription>
+      <DialogContent className="flex h-[min(92dvh,760px)] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="mb-0 shrink-0 border-b border-slate-100 px-4 py-3.5 pr-12 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Settings2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle>ตั้งค่าระบบและโปรเจกต์</DialogTitle>
+              <DialogDescription className="truncate">
+                {project
+                  ? `โปรเจกต์ ${project.name} — ธีมสีและ WIP Limit แยกตามโปรเจกต์นี้`
+                  : "จัดการสถานะ ทีม ตำแหน่ง / หน้าที่ Priority ธีมสี และ WIP Limit"}
+              </DialogDescription>
+            </div>
+          </div>
+          {feedback ? (
+            <div
+              className={cn(
+                "mt-2.5 rounded-xl border px-3 py-1.5 text-xs font-medium",
+                feedback.tone === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-red-200 bg-red-50 text-red-700",
+              )}
+            >
+              {feedback.text}
+            </div>
+          ) : null}
         </DialogHeader>
 
         <Tabs
           value={activeTab}
           onValueChange={(value) => {
             setActiveTab(value);
+            setFeedback(null);
             if (value !== "team") resetMemberForm();
             if (value !== "status") resetStatusForm();
           }}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 flex-1 flex-col md:flex-row"
         >
-          <div className="shrink-0 overflow-x-auto px-4 pt-4 sm:px-6">
-            <TabsList className="inline-flex h-auto min-w-full w-max gap-1 sm:grid sm:w-full sm:grid-cols-6">
-              <TabsTrigger value="status" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                สถานะ
-              </TabsTrigger>
-              <TabsTrigger value="team" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                ทีม
-              </TabsTrigger>
-              <TabsTrigger value="type" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                Type
-              </TabsTrigger>
-              <TabsTrigger value="priority" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                Priority
-              </TabsTrigger>
-              <TabsTrigger value="themes" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                ธีมสี
-              </TabsTrigger>
-              <TabsTrigger value="wip" className="px-2.5 text-xs sm:px-2 sm:text-sm">
-                WIP
-              </TabsTrigger>
+          <div className="shrink-0 overflow-x-auto border-b border-slate-100 bg-slate-50/70 px-3 py-2 md:w-52 md:overflow-x-visible md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
+            <TabsList className="inline-flex h-auto w-max gap-1 bg-transparent p-0 md:flex md:w-full md:flex-col md:items-stretch md:gap-1">
+              {navTabs.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <TabsTrigger
+                    key={item.value}
+                    value={item.value}
+                    className="inline-flex items-center justify-start gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-white/80 hover:text-slate-900 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm md:w-full md:text-sm"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 opacity-75" />
+                    <span className="truncate">{item.label}</span>
+                    {typeof item.count === "number" ? (
+                      <span className="ml-auto hidden rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 md:inline-block">
+                        {item.count}
+                      </span>
+                    ) : null}
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
           </div>
+
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
           <TabsContent
             value="status"
@@ -756,247 +953,390 @@ export function SettingsDialog({
             value="team"
             className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
           >
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6">
-              {teamMembers.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-                  <UserRound className="mb-2 h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-medium text-slate-700">
-                    ยังไม่มีสมาชิกทีม
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    กรอกฟอร์มด้านล่างเพื่อเพิ่มและ assign task ได้
-                  </p>
-                </div>
-              ) : (
-                teamMembers.map((member) => {
-                  const selected = editingMemberId === member.id;
-                  const secondary = [
-                    ROLE_LABELS[parseMemberRole(member.role)],
-                    member.name,
-                    member.employeeId,
-                    member.email,
-                  ]
-                    .map((value) => value?.trim())
-                    .filter(Boolean)
-                    .join(" · ");
-
-                  return (
-                    <div
-                      key={member.id}
-                      className={cn(
-                        "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition",
-                        selected
-                          ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
-                          : "border-slate-200 bg-white hover:border-slate-300",
-                      )}
+            {memberFormOpen ? (
+              <>
+                <div className="shrink-0 border-b border-slate-100 px-4 py-3 sm:px-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={resetMemberForm}
+                      disabled={memberBusy}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                          style={{ backgroundColor: member.color }}
-                        >
-                          {memberInitials(member.nickname)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-slate-800">
-                            {member.nickname}
-                          </p>
-                          <p className="truncate text-xs text-slate-500">
-                            {secondary || "ยังไม่มีรายละเอียดเพิ่มเติม"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => startEditMember(member)}
-                          disabled={
-                            deletingMemberId === member.id || memberBusy
-                          }
-                          aria-label={`แก้ไข ${member.nickname}`}
-                        >
-                          <Pencil className="h-4 w-4 text-slate-500" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={deletingMemberId === member.id}
-                          onClick={() => deleteMember(member)}
-                          aria-label={`ลบ ${member.nickname}`}
-                        >
-                          <LoadingButtonContent
-                            loading={deletingMemberId === member.id}
-                            loadingText=""
-                          >
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                          </LoadingButtonContent>
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-4 py-4 sm:px-6">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-slate-800">
-                    {isEditingMember ? "แก้ไขสมาชิก" : "เพิ่มสมาชิกทีม"}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {isEditingMember
-                      ? "แก้ข้อมูลแล้วกดบันทึก — รายการด้านบนจะไฮไลต์สมาชิกที่กำลังแก้"
-                      : "ชื่อเล่นจำเป็น ใช้แสดงตอน assign task"}
-                  </p>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      กลับไปรายชื่อทีม
+                    </button>
+                    <span className="text-xs font-medium text-slate-400">
+                      {isEditingMember ? "โหมดแก้ไข" : "สมาชิกใหม่"}
+                    </span>
+                  </div>
                 </div>
-                {isEditingMember ? (
+
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
+                  {/* Live preview */}
+                  <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                    <span
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white shadow-sm transition-colors"
+                      style={{
+                        backgroundColor:
+                          normalizeHex(memberForm.color) || COLOR_OPTIONS[2],
+                      }}
+                    >
+                      {memberInitials(memberForm.nickname || "?")}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {memberForm.nickname.trim() || "ชื่อเล่นสมาชิก"}
+                        </p>
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1",
+                            ROLE_BADGE_CLASS[memberForm.role],
+                          )}
+                        >
+                          {ROLE_LABELS[memberForm.role]}
+                        </span>
+                        {memberForm.employeeId.trim() ? (
+                          <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200/80">
+                            {memberForm.employeeId.trim()}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {[memberForm.name.trim(), memberForm.email.trim()]
+                          .filter(Boolean)
+                          .join(" · ") || "ชื่อเล่นจะใช้แสดงตอน assign task"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <Field id="member-nickname" label="ชื่อเล่น *">
+                      <Input
+                        id="member-nickname"
+                        className="h-9 bg-white"
+                        placeholder="เช่น Gun"
+                        autoFocus
+                        value={memberForm.nickname}
+                        onChange={(event) =>
+                          setMemberForm((current) => ({
+                            ...current,
+                            nickname: event.target.value,
+                          }))
+                        }
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            void submitMember();
+                          }
+                          if (event.key === "Escape") {
+                            resetMemberForm();
+                          }
+                        }}
+                      />
+                    </Field>
+                    <Field id="member-employee" label="เลขพนักงาน">
+                      <Input
+                        id="member-employee"
+                        className="h-9 bg-white"
+                        placeholder="เช่น 65357 (ใช้ตอนเข้าสู่ระบบ)"
+                        value={memberForm.employeeId}
+                        onChange={(event) =>
+                          setMemberForm((current) => ({
+                            ...current,
+                            employeeId: event.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                    <Field id="member-name" label="ชื่อ-นามสกุล">
+                      <Input
+                        id="member-name"
+                        className="h-9 bg-white"
+                        placeholder="ชื่อเต็ม (ไม่บังคับ)"
+                        value={memberForm.name}
+                        onChange={(event) =>
+                          setMemberForm((current) => ({
+                            ...current,
+                            name: event.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                    <Field id="member-email" label="อีเมล">
+                      <Input
+                        id="member-email"
+                        type="email"
+                        className="h-9 bg-white"
+                        placeholder="name@example.com"
+                        value={memberForm.email}
+                        onChange={(event) =>
+                          setMemberForm((current) => ({
+                            ...current,
+                            email: event.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Field id="member-role" label="Role / สิทธิ (แบบ Jira)">
+                      <Select
+                        id="member-role"
+                        className="h-9 w-full rounded-xl"
+                        value={memberForm.role}
+                        onChange={(event) =>
+                          setMemberForm((current) => ({
+                            ...current,
+                            role: parseMemberRole(event.target.value),
+                          }))
+                        }
+                      >
+                        {MEMBER_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {ROLE_LABELS[role]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <p className="text-xs text-slate-500">
+                      {ROLE_DESCRIPTIONS[memberForm.role]}
+                    </p>
+                  </div>
+
+                  <ColorTray
+                    label="สีอวาตาร์"
+                    value={memberForm.color}
+                    onChange={(color) =>
+                      setMemberForm((current) => ({ ...current, color }))
+                    }
+                    options={COLOR_OPTIONS}
+                  />
+                </div>
+
+                <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6">
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    variant="outline"
+                    className="rounded-xl"
                     onClick={resetMemberForm}
                     disabled={memberBusy}
                   >
-                    <X className="h-4 w-4" />
                     ยกเลิก
                   </Button>
-                ) : null}
-              </div>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <Field id="member-name" label="ชื่อ">
-                  <Input
-                    id="member-name"
-                    className="h-9 bg-white"
-                    placeholder="ชื่อ-นามสกุล"
-                    value={memberForm.name}
-                    onChange={(event) =>
-                      setMemberForm((current) => ({
-                        ...current,
-                        name: event.target.value,
-                      }))
-                    }
-                  />
-                </Field>
-                <Field id="member-nickname" label="ชื่อเล่น *">
-                  <Input
-                    id="member-nickname"
-                    className="h-9 bg-white"
-                    placeholder="ชื่อเล่น"
-                    value={memberForm.nickname}
-                    onChange={(event) =>
-                      setMemberForm((current) => ({
-                        ...current,
-                        nickname: event.target.value,
-                      }))
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        void submitMember();
-                      }
-                      if (event.key === "Escape" && isEditingMember) {
-                        resetMemberForm();
-                      }
-                    }}
-                  />
-                </Field>
-                <Field id="member-email" label="เมล">
-                  <Input
-                    id="member-email"
-                    type="email"
-                    className="h-9 bg-white"
-                    placeholder="name@example.com"
-                    value={memberForm.email}
-                    onChange={(event) =>
-                      setMemberForm((current) => ({
-                        ...current,
-                        email: event.target.value,
-                      }))
-                    }
-                  />
-                </Field>
-                <Field id="member-employee" label="เลขพนักงาน">
-                  <Input
-                    id="member-employee"
-                    className="h-9 bg-white"
-                    placeholder="ใช้ตอนเข้าสู่ระบบ"
-                    value={memberForm.employeeId}
-                    onChange={(event) =>
-                      setMemberForm((current) => ({
-                        ...current,
-                        employeeId: event.target.value,
-                      }))
-                    }
-                  />
-                </Field>
-                <Field id="member-role" label="Role (แบบ Jira)">
-                  <select
-                    id="member-role"
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
-                    value={memberForm.role}
-                    onChange={(event) =>
-                      setMemberForm((current) => ({
-                        ...current,
-                        role: parseMemberRole(event.target.value),
-                      }))
+                  <Button
+                    type="button"
+                    className="rounded-xl"
+                    onClick={submitMember}
+                    disabled={
+                      memberBusy ||
+                      !memberForm.nickname.trim() ||
+                      !normalizeHex(memberForm.color)
                     }
                   >
-                    {MEMBER_ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {ROLE_LABELS[role]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
+                    <LoadingButtonContent
+                      loading={memberBusy}
+                      loadingText={
+                        isEditingMember ? "กำลังบันทึก..." : "กำลังเพิ่ม..."
+                      }
+                    >
+                      {isEditingMember ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          บันทึกการแก้ไข
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-4 w-4" />
+                          เพิ่มสมาชิก
+                        </>
+                      )}
+                    </LoadingButtonContent>
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="shrink-0 border-b border-slate-100 px-4 py-3 sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative min-w-0 flex-1 sm:min-w-[12rem]">
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <Input
+                        className="h-9 rounded-xl border-slate-200 bg-slate-50/70 py-0 pl-8 text-sm focus:bg-white"
+                        placeholder="ค้นหาชื่อเล่น, ชื่อ, เลขพนักงาน..."
+                        value={memberSearch}
+                        onChange={(event) => setMemberSearch(event.target.value)}
+                      />
+                    </div>
+                    <Select
+                      aria-label="กรองตาม Role"
+                      className="h-9 w-36 shrink-0 rounded-xl text-xs font-medium text-slate-700"
+                      value={memberRoleFilter}
+                      onChange={(event) =>
+                        setMemberRoleFilter(
+                          event.target.value as "" | MemberRole,
+                        )
+                      }
+                    >
+                      <option value="">ทุก Role</option>
+                      {MEMBER_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {ROLE_LABELS[role]}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-9 rounded-xl px-3"
+                      onClick={startCreateMember}
+                    >
+                      <Plus className="h-4 w-4" />
+                      เพิ่มสมาชิก
+                    </Button>
+                  </div>
+                </div>
 
-              <div className="mt-3">
-                <ColorTray
-                  label="สีสมาชิก"
-                  value={memberForm.color}
-                  onChange={(color) =>
-                    setMemberForm((current) => ({ ...current, color }))
-                  }
-                  options={COLOR_OPTIONS}
-                />
-              </div>
+                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3.5 sm:px-6">
+                  {(() => {
+                    const q = memberSearch.trim().toLowerCase();
+                    const visibleMembers = teamMembers.filter((member) => {
+                      if (
+                        memberRoleFilter &&
+                        parseMemberRole(member.role) !== memberRoleFilter
+                      ) {
+                        return false;
+                      }
+                      if (!q) return true;
+                      return (
+                        member.nickname.toLowerCase().includes(q) ||
+                        (member.name ?? "").toLowerCase().includes(q) ||
+                        (member.employeeId ?? "").toLowerCase().includes(q) ||
+                        (member.email ?? "").toLowerCase().includes(q)
+                      );
+                    });
 
-              <div className="mt-3 flex justify-end">
-                <Button
-                  type="button"
-                  onClick={submitMember}
-                  disabled={
-                    memberBusy ||
-                    !memberForm.nickname.trim() ||
-                    !normalizeHex(memberForm.color)
-                  }
-                >
-                  <LoadingButtonContent
-                    loading={memberBusy}
-                    loadingText={
-                      isEditingMember ? "กำลังบันทึก..." : "กำลังเพิ่ม..."
+                    if (teamMembers.length === 0) {
+                      return (
+                        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-12 text-center">
+                          <UserRound className="mb-2 h-8 w-8 text-slate-300" />
+                          <p className="text-sm font-medium text-slate-700">
+                            ยังไม่มีสมาชิกทีม
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            เพิ่มสมาชิกพร้อมเลขพนักงานเพื่อเข้าสู่ระบบและ assign task
+                          </p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="mt-4 rounded-xl"
+                            onClick={startCreateMember}
+                          >
+                            <Plus className="h-4 w-4" />
+                            เพิ่มสมาชิกคนแรก
+                          </Button>
+                        </div>
+                      );
                     }
-                  >
-                    {isEditingMember ? (
-                      <>
-                        <Check className="h-4 w-4" />
-                        บันทึก
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-4 w-4" />
-                        เพิ่มสมาชิก
-                      </>
-                    )}
-                  </LoadingButtonContent>
-                </Button>
-              </div>
-            </div>
+
+                    if (visibleMembers.length === 0) {
+                      return (
+                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+                          <p className="text-sm font-medium text-slate-600">
+                            ไม่พบสมาชิกที่ตรงกับคำค้นหา
+                          </p>
+                        </div>
+                      );
+                    }
+
+                    return visibleMembers.map((member) => {
+                      const role = parseMemberRole(member.role);
+                      const details = [member.name, member.email]
+                        .map((value) => value?.trim())
+                        .filter(Boolean)
+                        .join(" · ");
+
+                      return (
+                        <div
+                          key={member.id}
+                          className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200/85 bg-white px-3 py-2.5 transition hover:border-slate-300 hover:bg-slate-50/50"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white shadow-sm"
+                              style={{ backgroundColor: member.color }}
+                            >
+                              {memberInitials(member.nickname)}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-semibold text-slate-900">
+                                  {member.nickname}
+                                </p>
+                                <span
+                                  className={cn(
+                                    "rounded-full px-2 py-0.5 text-caption font-semibold ring-1",
+                                    ROLE_BADGE_CLASS[role],
+                                  )}
+                                >
+                                  {ROLE_LABELS[role]}
+                                </span>
+                                {member.employeeId?.trim() ? (
+                                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                                    {member.employeeId.trim()}
+                                  </span>
+                                ) : null}
+                              </div>
+                              {details ? (
+                                <p className="mt-0.5 truncate text-xs text-slate-500">
+                                  {details}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 rounded-lg p-0 text-slate-500 hover:bg-white hover:text-slate-900"
+                              onClick={() => startEditMember(member)}
+                              disabled={
+                                deletingMemberId === member.id || memberBusy
+                              }
+                              title={`แก้ไข ${member.nickname}`}
+                              aria-label={`แก้ไข ${member.nickname}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 rounded-lg p-0 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              disabled={deletingMemberId === member.id}
+                              onClick={() => deleteMember(member)}
+                              title={`ลบ ${member.nickname}`}
+                              aria-label={`ลบ ${member.nickname}`}
+                            >
+                              <LoadingButtonContent
+                                loading={deletingMemberId === member.id}
+                                loadingText=""
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </LoadingButtonContent>
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent
@@ -1006,7 +1346,7 @@ export function SettingsDialog({
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6">
               {taskTypes.length === 0 ? (
                 <p className="rounded-xl bg-slate-50 px-3 py-8 text-center text-sm text-slate-500">
-                  ยังไม่มี Task Type — เพิ่มเพื่อเลือกในฟอร์ม task ได้
+                  ยังไม่มีตำแหน่ง / หน้าที่ — เพิ่มเพื่อเลือกในฟอร์ม task ได้
                 </p>
               ) : (
                 taskTypes.map((type) => (
@@ -1045,17 +1385,17 @@ export function SettingsDialog({
             </div>
             <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-4 py-4 sm:px-6">
               <p className="mb-2 text-sm font-medium text-slate-800">
-                เพิ่ม Task Type
+                เพิ่มตำแหน่ง / หน้าที่
               </p>
               <div className="space-y-3">
                 <Input
                   className="w-full bg-white"
-                  placeholder="เช่น QA, DevOps, Design"
+                  placeholder="เช่น Back End, Front End, QA, UX/UI, BA"
                   value={newTypeName}
                   onChange={(event) => setNewTypeName(event.target.value)}
                 />
                 <ColorTray
-                  label="สี Type"
+                  label="สีตำแหน่ง / หน้าที่"
                   value={newTypeColor}
                   onChange={(color) => setNewTypeColor(color)}
                   options={COLOR_OPTIONS}
@@ -1083,26 +1423,92 @@ export function SettingsDialog({
 
           <TabsContent
             value="priority"
-            className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 data-[state=active]:block"
+            className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
           >
-            <p className="mb-3 text-xs text-slate-500">
-              Priority ใช้ค่าเริ่มต้นของระบบ (P0 / P1 / P2)
-            </p>
-            <div className="space-y-2">
-              {priorities.map((priority) => (
-                <div
-                  key={priority.id}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6">
+              {priorities.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 px-3 py-8 text-center text-sm text-slate-500">
+                  ยังไม่มี Priority — เพิ่มเพื่อเลือกในฟอร์ม task ได้
+                </p>
+              ) : (
+                priorities.map((priority) => (
+                  <div
+                    key={priority.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: priority.color }}
+                      />
+                      <span className="text-sm font-medium text-slate-800">
+                        {priority.label}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={
+                        deletingPriorityId === priority.id ||
+                        priorities.length <= 1
+                      }
+                      onClick={() => void deletePriority(priority)}
+                      title={`ลบ ${priority.label}`}
+                      aria-label={`ลบ ${priority.label}`}
+                    >
+                      <LoadingButtonContent
+                        loading={deletingPriorityId === priority.id}
+                        loadingText=""
+                      >
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </LoadingButtonContent>
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-4 py-4 sm:px-6">
+              <p className="mb-2 text-sm font-medium text-slate-800">
+                เพิ่ม Priority
+              </p>
+              <div className="space-y-3">
+                <Input
+                  className="w-full bg-white"
+                  placeholder="เช่น P3, Urgent, Low"
+                  value={newPriorityLabel}
+                  onChange={(event) => setNewPriorityLabel(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void addPriority();
+                    }
+                  }}
+                />
+                <ColorTray
+                  label="สี Priority"
+                  value={newPriorityColor}
+                  onChange={(color) => setNewPriorityColor(color)}
+                  options={COLOR_OPTIONS}
+                />
+                <Button
+                  type="button"
+                  onClick={() => void addPriority()}
+                  disabled={
+                    addingPriority ||
+                    !newPriorityLabel.trim() ||
+                    !normalizeHex(newPriorityColor)
+                  }
                 >
-                  <span
-                    className="h-3.5 w-3.5 rounded-full"
-                    style={{ backgroundColor: priority.color }}
-                  />
-                  <span className="text-sm font-medium text-slate-800">
-                    {priority.label}
-                  </span>
-                </div>
-              ))}
+                  <LoadingButtonContent
+                    loading={addingPriority}
+                    loadingText="กำลังเพิ่ม..."
+                  >
+                    <Plus className="h-4 w-4" />
+                    เพิ่ม
+                  </LoadingButtonContent>
+                </Button>
+              </div>
             </div>
           </TabsContent>
 
@@ -1236,6 +1642,7 @@ export function SettingsDialog({
               </div>
             )}
           </TabsContent>
+          </div>
         </Tabs>
       </DialogContent>
     </Dialog>

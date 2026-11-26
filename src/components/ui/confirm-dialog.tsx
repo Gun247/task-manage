@@ -1,10 +1,12 @@
 "use client";
 
+import { AlertTriangle, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -56,21 +58,38 @@ export function ConfirmDialog({
           if (loading) event.preventDefault();
         }}
       >
-        <DialogHeader className="pr-6">
-          <DialogTitle
-            className={cn(destructive ? "text-red-600" : "text-primary")}
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+              destructive
+                ? "bg-red-50 text-red-600"
+                : "bg-slate-100 text-slate-700",
+            )}
           >
-            {title}
-          </DialogTitle>
-          <DialogDescription className="whitespace-pre-line">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
+            {destructive ? (
+              <AlertTriangle className="h-4 w-4" />
+            ) : (
+              <HelpCircle className="h-4 w-4" />
+            )}
+          </span>
+          <DialogHeader className="mb-0 flex-1 pr-6">
+            <DialogTitle
+              className={cn(destructive ? "text-red-700" : "text-slate-900")}
+            >
+              {title}
+            </DialogTitle>
+            <DialogDescription className="whitespace-pre-line">
+              {description}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"
+            className="rounded-xl"
             disabled={loading}
             onClick={() => onOpenChange(false)}
           >
@@ -79,6 +98,7 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant={destructive ? "destructive" : "default"}
+            className="rounded-xl"
             disabled={loading}
             onClick={() => void handleConfirm()}
           >
@@ -86,7 +106,7 @@ export function ConfirmDialog({
               {confirmLabel}
             </LoadingButtonContent>
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

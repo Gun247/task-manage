@@ -23,6 +23,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -646,7 +647,7 @@ export default function PermissionsPage() {
                                       {member.nickname}
                                     </span>
                                     {isSelf ? (
-                                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-caption font-medium text-slate-600">
                                         คุณ
                                       </span>
                                     ) : null}
@@ -970,19 +971,20 @@ export default function PermissionsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
+                className="rounded-xl"
                 onClick={() => setFormOpen(false)}
                 disabled={formSaving}
               >
                 ยกเลิก
               </Button>
-              <Button type="submit" disabled={formSaving}>
+              <Button type="submit" className="rounded-xl" disabled={formSaving}>
                 {formSaving ? "กำลังบันทึก..." : "บันทึก"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

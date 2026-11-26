@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, History, Pencil, Search } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import {
+  HistoryScrollTimeline,
+  type ScrollTimelineItem,
+} from "@/components/history-scroll-timeline";
 import { GlassPanel, PageHeader, PageMain } from "@/components/page-layout";
 import { TaskFormDialog } from "@/components/task-form-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -345,6 +349,34 @@ export default function HistoryPageContent() {
     return groups;
   }, [filteredItems]);
 
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  const scrollTimelineItems = useMemo<ScrollTimelineItem[]>(
+    () =>
+      filteredItems.map((item) => ({
+        id: item.id,
+        taskName: item.taskName,
+        projectName: item.projectName,
+        projectColor: item.projectColor,
+        fromStatusName: item.fromStatusName,
+        toStatusName: item.toStatusName,
+        toStatusColor: item.toStatusColor,
+        changedAt: item.changedAt,
+        dayLabel: dayLabel(item.changedAt),
+        isInitial: item.isInitial,
+        kind: item.kind,
+        postReleaseLabel: item.postReleaseLabel,
+      })),
+    [filteredItems],
+  );
+
+  const handleTimelineJump = useCallback((id: string) => {
+    setHighlightedId(id);
+    window.setTimeout(() => {
+      setHighlightedId((current) => (current === id ? null : current));
+    }, 1200);
+  }, []);
+
   return (
     <AppShell>
       <PageHeader
@@ -427,7 +459,7 @@ export default function HistoryPageContent() {
             </p>
           </GlassPanel>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-8 md:pr-10">
             <p className="text-sm text-slate-500">
               {filteredItems.length} รายการ
             </p>
@@ -439,7 +471,11 @@ export default function HistoryPageContent() {
                 </h2>
                 <ol className="relative space-y-3 border-l border-slate-200 pl-5">
                   {group.items.map((item) => (
-                    <li key={item.id} className="relative">
+                    <li
+                      key={item.id}
+                      data-history-id={item.id}
+                      className="relative"
+                    >
                       <span
                         className="absolute top-4 -left-[1.4rem] h-2.5 w-2.5 rounded-full ring-4 ring-canvas"
                         style={{ backgroundColor: item.toStatusColor }}
@@ -452,6 +488,8 @@ export default function HistoryPageContent() {
                           item.kind === "postRelease"
                             ? "border-amber-200/90 hover:border-amber-300 hover:shadow-[0_10px_28px_rgba(15,23,42,0.08)]"
                             : "border-white/80 hover:border-primary/25 hover:shadow-[0_10px_28px_rgba(15,23,42,0.08)]",
+                          highlightedId === item.id &&
+                            "ring-2 ring-primary/40 border-primary/40",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
                         )}
                       >
@@ -570,6 +608,13 @@ export default function HistoryPageContent() {
           </div>
         )}
       </PageMain>
+
+      {!loading && !error ? (
+        <HistoryScrollTimeline
+          items={scrollTimelineItems}
+          onSelect={handleTimelineJump}
+        />
+      ) : null}
 
       <TaskFormDialog
         open={taskDialogOpen}

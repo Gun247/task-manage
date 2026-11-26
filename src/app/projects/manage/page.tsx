@@ -64,11 +64,12 @@ export default function ManageProjectsPage() {
   function requestDelete(project: Project) {
     const taskCount = project._count?.tasks ?? 0;
     if (taskCount > 0) {
-      alert(
+      setError(
         `ไม่สามารถลบโปรเจกต์ "${project.name}" ได้ เพราะมี ${taskCount} task อยู่`,
       );
       return;
     }
+    setError(null);
     setPendingDelete(project);
   }
 
@@ -83,12 +84,16 @@ export default function ManageProjectsPage() {
 
     if (response.ok) {
       setPendingDelete(null);
+      setError(null);
       loadProjects();
       return;
     }
 
-    const data = await response.json();
-    alert(data.error ?? "ไม่สามารถลบโปรเจกต์ได้");
+    const data = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    setPendingDelete(null);
+    setError(data?.error ?? "ไม่สามารถลบโปรเจกต์ได้");
   }
 
   if (!allowed) {
@@ -127,10 +132,18 @@ export default function ManageProjectsPage() {
 
       <PageMain>
         {error ? (
-          <div className="rounded-[1.35rem] border border-red-200 bg-red-50/90 p-6 text-center text-sm text-red-700">
-            {error}
+          <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-700">
+            <span>{error}</span>
+            <button
+              type="button"
+              className="shrink-0 text-xs font-medium underline-offset-2 hover:underline"
+              onClick={() => setError(null)}
+            >
+              ปิด
+            </button>
           </div>
-        ) : loading ? (
+        ) : null}
+        {loading ? (
           <LoadingCard />
         ) : projects.length === 0 ? (
           <GlassPanel className="p-12 text-center">

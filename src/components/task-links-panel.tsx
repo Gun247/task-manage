@@ -59,9 +59,12 @@ export function TaskLinksPanel({ task, projectTasks }: TaskLinksPanelProps) {
     };
   }, [task.id]);
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
   async function handleAdd() {
     if (!toTaskId || saving) return;
     setSaving(true);
+    setActionError(null);
     try {
       const response = await fetch(`/api/tasks/${task.id}/links`, {
         method: "POST",
@@ -72,7 +75,7 @@ export function TaskLinksPanel({ task, projectTasks }: TaskLinksPanelProps) {
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "ลิงก์ไม่สำเร็จ");
+        setActionError(data?.error ?? "ลิงก์ไม่สำเร็จ");
         return;
       }
       const created = (await response.json()) as TaskLink;
@@ -86,6 +89,7 @@ export function TaskLinksPanel({ task, projectTasks }: TaskLinksPanelProps) {
   async function handleDelete(linkId: string) {
     if (deletingId) return;
     setDeletingId(linkId);
+    setActionError(null);
     try {
       const response = await fetch(`/api/tasks/${task.id}/links/${linkId}`, {
         method: "DELETE",
@@ -94,7 +98,7 @@ export function TaskLinksPanel({ task, projectTasks }: TaskLinksPanelProps) {
         const data = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        window.alert(data?.error ?? "ลบลิงก์ไม่สำเร็จ");
+        setActionError(data?.error ?? "ลบลิงก์ไม่สำเร็จ");
         return;
       }
       setLinks((current) => current.filter((item) => item.id !== linkId));
@@ -105,6 +109,18 @@ export function TaskLinksPanel({ task, projectTasks }: TaskLinksPanelProps) {
 
   return (
     <div className="space-y-3">
+      {actionError ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            className="shrink-0 font-medium hover:underline"
+            onClick={() => setActionError(null)}
+          >
+            ปิด
+          </button>
+        </div>
+      ) : null}
       {loading ? (
         <p className="text-xs text-slate-500">กำลังโหลด...</p>
       ) : links.length === 0 ? (

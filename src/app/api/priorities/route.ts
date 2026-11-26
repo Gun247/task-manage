@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listPriorities, updatePriority } from "@/lib/db";
+import { createPriority, listPriorities, updatePriority } from "@/lib/db";
 
 export async function GET() {
   try {
@@ -9,6 +9,22 @@ export async function GET() {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Failed to load priorities" },
       { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const priority = await createPriority({
+      label: String(body.label ?? ""),
+      color: body.color ? String(body.color) : undefined,
+    });
+    return NextResponse.json(priority, { status: 201 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to create priority" },
+      { status: 400 },
     );
   }
 }

@@ -6,6 +6,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -63,10 +64,8 @@ export function PostReleaseReasonDialog({
           if (loading) event.preventDefault();
         }}
       >
-        <DialogHeader className="pr-6">
-          <DialogTitle className="text-primary">
-            บันทึกเหตุผลหลังขึ้น UAT/PRD
-          </DialogTitle>
+        <DialogHeader className="border-b border-slate-100 pb-3.5">
+          <DialogTitle>บันทึกเหตุผลหลังขึ้น UAT/PRD</DialogTitle>
           <DialogDescription className="whitespace-pre-line">
             Task นี้เคยขึ้น UAT หรือ PRD แล้ว การเปลี่ยนสถานะ/วันที่จะถูกบันทึกเป็นประวัติ
             แบบ Jira — ถ้าจะย้อนไปแก้ ให้เข้า Modify ก่อน
@@ -88,21 +87,27 @@ export function PostReleaseReasonDialog({
           {error ? <p className="text-xs text-red-600">{error}</p> : null}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"
+            className="rounded-xl"
             disabled={loading}
             onClick={() => onOpenChange(false)}
           >
             ยกเลิก
           </Button>
-          <Button type="button" disabled={loading} onClick={() => void handleConfirm()}>
+          <Button
+            type="button"
+            className="rounded-xl"
+            disabled={loading}
+            onClick={() => void handleConfirm()}
+          >
             <LoadingButtonContent loading={loading} loadingText="กำลังบันทึก...">
               บันทึกพร้อมเหตุผล
             </LoadingButtonContent>
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -26,7 +26,7 @@ export function TaskTypeMultiSelect({
   if (options.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        ยังไม่มี Task Type — เพิ่มได้ที่ Settings
+        ยังไม่มีตำแหน่ง / หน้าที่ — เพิ่มได้ที่ Settings
       </p>
     );
   }

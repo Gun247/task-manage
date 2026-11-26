@@ -647,11 +647,42 @@ export async function listPriorities() {
   return priorities.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
+export async function createPriority(data: { label: string; color?: string }) {
+  const label = data.label.trim();
+  if (!label) {
+    throw new Error("กรุณากรอกชื่อ Priority");
+  }
+  const priorities = await prioritiesTable.getAll();
+  if (priorities.some((item) => item.label.toLowerCase() === label.toLowerCase())) {
+    throw new Error(`มี Priority "${label}" อยู่แล้ว`);
+  }
+  const maxOrder = priorities.reduce((max, item) => Math.max(max, item.sortOrder), -1);
+  return prioritiesTable.create({
+    id: createId(),
+    label,
+    color: data.color?.trim() || "#64748b",
+    sortOrder: maxOrder + 1,
+  });
+}
+
 export async function updatePriority(
   id: string,
   data: Partial<Pick<ExcelPriority, "label" | "color" | "sortOrder">>,
 ) {
   return prioritiesTable.update(id, data);
+}
+
+export async function deletePriority(id: string) {
+  const tasks = await tasksTable.getAll();
+  const count = tasks.filter((item) => item.priorityId === id).length;
+  if (count > 0) {
+    throw new Error(`ไม่สามารถลบ Priority นี้ได้ เพราะมี ${count} task ใช้งานอยู่`);
+  }
+  const priorities = await prioritiesTable.getAll();
+  if (priorities.length <= 1) {
+    throw new Error("ต้องมี Priority อย่างน้อย 1 รายการ");
+  }
+  await prioritiesTable.delete(id);
 }
 
 export async function ensureDefaultStatuses() {

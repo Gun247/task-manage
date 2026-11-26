@@ -270,21 +270,21 @@ export default function TimelinePageContent() {
           </div>
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             <div className="rounded-2xl border border-white/80 bg-white/75 px-2 py-2 shadow-sm sm:px-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500 sm:text-caption">
+              <p className="flex items-center gap-1 text-caption font-medium text-slate-500">
                 <CalendarRange className="hidden h-3.5 w-3.5 sm:inline" />
                 วัน
               </p>
               <StatValue loading={statsLoading} value={dayCount} />
             </div>
             <div className="rounded-2xl border border-amber-200/80 bg-amber-50/80 px-2 py-2 shadow-sm sm:px-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium text-amber-700 sm:text-caption">
+              <p className="flex items-center gap-1 text-caption font-medium text-amber-700">
                 <ListFilter className="hidden h-3.5 w-3.5 sm:inline" />
                 UAT
               </p>
               <StatValue loading={statsLoading} value={uatCount} />
             </div>
             <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-2 py-2 shadow-sm sm:px-3">
-              <p className="flex items-center gap-1 text-[10px] font-medium text-emerald-700 sm:text-caption">
+              <p className="flex items-center gap-1 text-caption font-medium text-emerald-700">
                 <Zap className="hidden h-3.5 w-3.5 sm:inline" />
                 PRD
               </p>

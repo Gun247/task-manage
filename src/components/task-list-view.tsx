@@ -606,7 +606,7 @@ export function TaskListView({
                     "whitespace-nowrap border-b border-slate-200 px-3 py-2.5 font-medium",
                   )}
                 >
-                  Type
+                  ตำแหน่ง / หน้าที่
                 </th>
               </tr>
             </thead>
@@ -764,7 +764,7 @@ export function TaskListView({
                     >
                       <Select
                         aria-label={`สถานะของ ${task.name}`}
-                        className="h-6 min-w-[5.5rem] max-w-[7.5rem] rounded-md border-0 py-0 pl-1.5 text-micro font-medium leading-6 focus-visible:ring-1 focus-visible:ring-primary/30"
+                        className="h-7 min-w-[5.5rem] max-w-[8rem] rounded-md border-0 py-0 pl-1.5 text-xs font-medium leading-7 focus-visible:ring-1 focus-visible:ring-primary/30"
                         style={{
                           backgroundColor: `${task.status.color}1a`,
                           color: task.status.color,

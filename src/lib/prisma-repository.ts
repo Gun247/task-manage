@@ -388,11 +388,44 @@ export async function listPriorities() {
   return prisma.priority.findMany({ orderBy: { sortOrder: "asc" } });
 }
 
+export async function createPriority(data: { label: string; color?: string }) {
+  const label = data.label.trim();
+  if (!label) {
+    throw new Error("กรุณากรอกชื่อ Priority");
+  }
+  const existing = await prisma.priority.findMany({
+    select: { label: true, sortOrder: true },
+  });
+  if (existing.some((item) => item.label.toLowerCase() === label.toLowerCase())) {
+    throw new Error(`มี Priority "${label}" อยู่แล้ว`);
+  }
+  const maxOrder = existing.reduce((max, item) => Math.max(max, item.sortOrder), -1);
+  return prisma.priority.create({
+    data: {
+      label,
+      color: data.color?.trim() || "#64748b",
+      sortOrder: maxOrder + 1,
+    },
+  });
+}
+
 export async function updatePriority(
   id: string,
   data: Partial<{ label: string; color: string; sortOrder: number }>,
 ) {
   return prisma.priority.update({ where: { id }, data });
+}
+
+export async function deletePriority(id: string) {
+  const count = await prisma.task.count({ where: { priorityId: id } });
+  if (count > 0) {
+    throw new Error(`ไม่สามารถลบ Priority นี้ได้ เพราะมี ${count} task ใช้งานอยู่`);
+  }
+  const total = await prisma.priority.count();
+  if (total <= 1) {
+    throw new Error("ต้องมี Priority อย่างน้อย 1 รายการ");
+  }
+  await prisma.priority.delete({ where: { id } });
 }
 
 export async function ensureDefaultStatuses() {

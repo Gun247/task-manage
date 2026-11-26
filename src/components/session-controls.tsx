@@ -162,11 +162,11 @@ function NotificationPanel({
                   {item.title}
                 </p>
                 {item.body ? (
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
                     {item.body}
                   </p>
                 ) : null}
-                <p className="mt-1 text-[10px] text-slate-400">
+                <p className="mt-1 text-caption text-slate-400">
                   {formatDateTime(item.createdAt)}
                 </p>
               </button>
@@ -446,11 +446,11 @@ export function SessionControls() {
                       {item.title}
                     </p>
                     {item.body ? (
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">
+                      <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
                         {item.body}
                       </p>
                     ) : null}
-                    <p className="mt-1 text-[10px] text-slate-400">
+                    <p className="mt-1 text-caption text-slate-400">
                       {formatDateTime(item.createdAt)}
                     </p>
                   </button>

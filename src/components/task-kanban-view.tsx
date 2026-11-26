@@ -137,7 +137,7 @@ function DraggableDoneRow({
       >
         <p className="truncate text-xs font-medium text-slate-800">{task.name}</p>
         {task.description?.trim() ? (
-          <p className="mt-0.5 line-clamp-2 text-micro leading-relaxed text-slate-500">
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
             <LinkifiedText text={task.description.trim()} />
           </p>
         ) : null}
@@ -338,7 +338,10 @@ export function TaskKanbanView({
     return grouped;
   }, [tasks, statuses]);
 
+  const [wipWarning, setWipWarning] = useState<string | null>(null);
+
   function handleDragStart(event: DragStartEvent) {
+    setWipWarning(null);
     const task = tasks.find((item) => item.id === event.active.id);
     setActiveTask(task ?? null);
   }
@@ -359,7 +362,7 @@ export function TaskKanbanView({
     if (typeof limit === "number" && limit > 0) {
       const count = (tasksByStatus.get(targetStatus.id) ?? []).length;
       if (count >= limit) {
-        window.alert(
+        setWipWarning(
           `คอลัมน์ ${targetStatus.name} เกิน WIP limit (${limit})`,
         );
         return;
@@ -371,6 +374,18 @@ export function TaskKanbanView({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {wipWarning ? (
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <span>{wipWarning}</span>
+          <button
+            type="button"
+            className="shrink-0 font-medium underline-offset-2 hover:underline"
+            onClick={() => setWipWarning(null)}
+          >
+            ปิด
+          </button>
+        </div>
+      ) : null}
       <p className="mb-2 shrink-0 text-xs text-slate-500 sm:mb-3 sm:text-sm">
         เลื่อนแนวนอน · ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ
       </p>
