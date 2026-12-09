@@ -45,7 +45,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     ]);
 
     const merged = {
-      id,
       label: body.label ?? existing.label,
       description:
         body.description !== undefined

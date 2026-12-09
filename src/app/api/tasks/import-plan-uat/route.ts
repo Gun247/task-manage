@@ -68,7 +68,7 @@ function parseItems(value: unknown) {
     const assigneeIds =
       "assigneeIds" in entry && Array.isArray(entry.assigneeIds)
         ? entry.assigneeIds.filter(
-            (id): id is string => typeof id === "string" && Boolean(id.trim()),
+            (id: unknown): id is string => typeof id === "string" && Boolean(id.trim()),
           )
         : undefined;
     items.push({
