@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarRange, FolderKanban, ListFilter, Zap } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { PageHeader, PageMain } from "@/components/page-layout";
 import { TimelineSummaryView } from "@/components/timeline-summary-view";
 import { TaskFormDialog } from "@/components/task-form-dialog";
@@ -238,7 +237,7 @@ export default function TimelinePageContent() {
   }
 
   return (
-    <AppShell>
+    <>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <PageHeader
         icon={<CalendarRange className="h-4 w-4" />}
@@ -385,6 +384,6 @@ export default function TimelinePageContent() {
         }}
       />
       </div>
-    </AppShell>
+    </>
   );
 }

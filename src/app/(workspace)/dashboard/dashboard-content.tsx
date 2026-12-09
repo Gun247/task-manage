@@ -11,7 +11,6 @@ import {
   LayoutDashboard,
   ListTodo,
 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { DashboardHeatmaps } from "@/components/dashboard-heatmaps";
 import { GlassPanel, PageHeader, PageMain } from "@/components/page-layout";
 import { Badge } from "@/components/ui/badge";
@@ -111,7 +110,7 @@ export default function DashboardPageContent() {
   }, [tasks]);
 
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<LayoutDashboard className="h-4 w-4" />}
         title="Dashboard"
@@ -330,7 +329,7 @@ export default function DashboardPageContent() {
           </div>
         )}
       </PageMain>
-    </AppShell>
+    </>
   );
 }
 

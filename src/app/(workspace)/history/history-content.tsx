@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, History, Pencil, Search } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import {
   HistoryScrollTimeline,
   type ScrollTimelineItem,
@@ -378,7 +377,7 @@ export default function HistoryPageContent() {
   }, []);
 
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<History className="h-4 w-4" />}
         title="ประวัติ Task"
@@ -630,6 +629,6 @@ export default function HistoryPageContent() {
         projectId={editingTask?.projectId}
         onSaved={() => void handleSaved()}
       />
-    </AppShell>
+    </>
   );
 }

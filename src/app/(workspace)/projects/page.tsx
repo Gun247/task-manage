@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FolderKanban, Plus, Search, Settings2 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { GlassPanel, PageHeader, PageMain } from "@/components/page-layout";
 import { ProjectCard } from "@/components/project-card";
 import { ProjectFormDialog } from "@/components/project-form-dialog";
@@ -46,7 +45,7 @@ export default function ProjectsPage() {
   });
 
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<FolderKanban className="h-4 w-4" />}
         title="เลือกโปรเจกต์"
@@ -131,6 +130,6 @@ export default function ProjectsPage() {
         onOpenChange={setDialogOpen}
         onSaved={() => loadProjects()}
       />
-    </AppShell>
+    </>
   );
 }

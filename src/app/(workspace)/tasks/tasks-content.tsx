@@ -21,7 +21,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -816,7 +815,7 @@ export function TasksPageContent() {
     view === "kanban" || view === "list" || view === "calendar";
 
   return (
-    <AppShell>
+    <>
       <div
         ref={pageRootRef}
         className={cn(
@@ -1621,6 +1620,6 @@ export function TasksPageContent() {
         loading={deleteFilterDeleting}
         onConfirm={handleDeleteSavedFilter}
       />
-    </AppShell>
+    </>
   );
 }

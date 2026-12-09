@@ -1,5 +1,5 @@
-import { LoadingPage } from "@/components/ui/loading";
+import { LoadingContent } from "@/components/ui/loading";
 
 export default function TimelineLoading() {
-  return <LoadingPage />;
+  return <LoadingContent />;
 }

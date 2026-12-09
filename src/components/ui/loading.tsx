@@ -100,6 +100,28 @@ export function LoadingPage({
   );
 }
 
+interface LoadingContentProps {
+  label?: string;
+  className?: string;
+}
+
+/** Fills the app shell's content area (sidebar/header stay put). */
+export function LoadingContent({
+  label = "กำลังโหลด...",
+  className,
+}: LoadingContentProps) {
+  return (
+    <div
+      className={cn(
+        "flex min-h-[16rem] flex-1 items-center justify-center p-6",
+        className,
+      )}
+    >
+      <Loading label={label} size="md" />
+    </div>
+  );
+}
+
 interface LoadingOverlayProps {
   label?: string;
   className?: string;

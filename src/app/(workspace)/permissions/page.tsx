@@ -15,7 +15,6 @@ import {
   UserX,
   Users,
 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { GlassPanel, PageHeader, PageMain } from "@/components/page-layout";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -425,7 +424,7 @@ export default function PermissionsPage() {
   }
 
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<ShieldCheck className="h-4 w-4" />}
         title="จัดการสิทธิ"
@@ -1001,6 +1000,6 @@ export default function PermissionsPage() {
         loading={deleting}
         onConfirm={() => void handleConfirmDelete()}
       />
-    </AppShell>
+    </>
   );
 }

@@ -1,13 +1,12 @@
 "use client";
 
 import { CalendarRange } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { PageHeader, PageMain } from "@/components/page-layout";
 import { LoadingCard } from "@/components/ui/loading";
 
 export function TimelinePageFallback() {
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<CalendarRange className="h-4 w-4" />}
         title="สรุป Timeline"
@@ -16,6 +15,6 @@ export function TimelinePageFallback() {
       <PageMain>
         <LoadingCard label="กำลังเปิดหน้า..." />
       </PageMain>
-    </AppShell>
+    </>
   );
 }

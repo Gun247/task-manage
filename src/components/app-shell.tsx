@@ -37,6 +37,7 @@ import {
 import { themeAccentColor, themeSwatches } from "@/lib/themes";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LoadingContent } from "@/components/ui/loading";
 
 function projectIconGradient(project?: Project | null) {
   if (!project) return "linear-gradient(160deg, #1e293b 0%, #0f172a 100%)";
@@ -712,7 +713,9 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
             </Suspense>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[1.25rem] border border-white/70 bg-white/85 shadow-[0_12px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:rounded-[1.35rem]">
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
-                {children}
+                <Suspense fallback={<LoadingContent />}>
+                  <ProjectWorkspaceGate>{children}</ProjectWorkspaceGate>
+                </Suspense>
               </div>
             </div>
           </div>
@@ -729,11 +732,9 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthGate>
-      <ProjectWorkspaceGate>
-        <ShellHeaderProvider>
-          <ShellChrome>{children}</ShellChrome>
-        </ShellHeaderProvider>
-      </ProjectWorkspaceGate>
+      <ShellHeaderProvider>
+        <ShellChrome>{children}</ShellChrome>
+      </ShellHeaderProvider>
     </AuthGate>
   );
 }

@@ -4,12 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
 import { GlassPanel, PageHeader, PageMain } from "@/components/page-layout";
 import { ProjectFormDialog } from "@/components/project-form-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { LoadingButtonContent, LoadingCard } from "@/components/ui/loading";
+import {
+  LoadingButtonContent,
+  LoadingCard,
+  LoadingContent,
+} from "@/components/ui/loading";
 import { ThemeSwatches } from "@/components/theme-picker";
 import { fetchJsonArray } from "@/lib/fetch-json";
 import { readMemberSession } from "@/lib/current-member";
@@ -98,14 +101,12 @@ export default function ManageProjectsPage() {
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-slate-500">
-        ตรวจสอบสิทธิ์...
-      </div>
+      <LoadingContent label="ตรวจสอบสิทธิ์..." />
     );
   }
 
   return (
-    <AppShell>
+    <>
       <PageHeader
         icon={<Settings2 className="h-4 w-4" />}
         title="จัดการโปรเจกต์"
@@ -252,6 +253,6 @@ export default function ManageProjectsPage() {
         loading={deletingId !== null}
         onConfirm={handleDelete}
       />
-    </AppShell>
+    </>
   );
 }

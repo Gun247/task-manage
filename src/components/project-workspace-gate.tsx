@@ -6,6 +6,7 @@ import {
   readSelectedProjectId,
   writeSelectedProjectId,
 } from "@/lib/selected-project";
+import { LoadingContent } from "@/components/ui/loading";
 
 function needsWorkspaceProject(pathname: string) {
   return (
@@ -62,9 +63,7 @@ export function ProjectWorkspaceGate({
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-slate-500">
-        กำลังเปิดโปรเจกต์...
-      </div>
+      <LoadingContent label="กำลังเปิดโปรเจกต์..." />
     );
   }
 
