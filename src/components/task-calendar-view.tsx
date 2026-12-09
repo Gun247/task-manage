@@ -1098,8 +1098,15 @@ export function TaskCalendarView({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#FBFBFC] p-3 sm:p-4">
-          <div className="mb-2 grid shrink-0 grid-cols-7 gap-1 text-center text-[11px] font-semibold tracking-wide text-slate-400 uppercase sm:gap-1.5">
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-[#FBFBFC] p-3 sm:p-4"
+          onScroll={
+            onScrollOffset
+              ? (event) => onScrollOffset(event.currentTarget.scrollTop)
+              : undefined
+          }
+        >
+          <div className="sticky -top-3 z-10 -mx-3 mb-2 grid shrink-0 grid-cols-7 bg-[#FBFBFC] px-3 sm:-top-4 sm:-mx-4 sm:px-4 gap-1 text-center text-[11px] font-semibold tracking-wide text-slate-400 uppercase sm:gap-1.5">
             {["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"].map((day) => (
               <div key={day} className="py-1">
                 {day}
@@ -1108,9 +1115,9 @@ export function TaskCalendarView({
           </div>
 
           <div
-            className="grid min-h-0 flex-1 grid-cols-7 gap-1.5 sm:gap-2"
+            className="grid flex-1 shrink-0 grid-cols-7 gap-1.5 sm:gap-2"
             style={{
-              gridTemplateRows: `repeat(${weekCount}, minmax(5.5rem, 1fr))`,
+              gridTemplateRows: `repeat(${weekCount}, minmax(7.5rem, 1fr))`,
             }}
           >
             {calendarDays.map((day) => {
@@ -1179,7 +1186,7 @@ export function TaskCalendarView({
                           key={event.key}
                           title={`${meta.short}: ${event.task.name}`}
                           className={cn(
-                            "flex min-w-0 items-center gap-1 truncate rounded-md px-1 py-0.5 text-micro font-medium ring-1 ring-inset",
+                            "flex min-w-0 shrink-0 items-center gap-1 truncate rounded-md px-1 py-0.5 text-micro font-medium ring-1 ring-inset",
                             meta.bar,
                           )}
                         >
@@ -1194,7 +1201,7 @@ export function TaskCalendarView({
                       );
                     })}
                     {overflow > 0 ? (
-                      <span className="px-1 text-micro font-medium text-slate-400">
+                      <span className="shrink-0 px-1 text-micro font-medium text-slate-400">
                         +{overflow} อื่นๆ
                       </span>
                     ) : null}
