@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   CalendarRange,
   ChevronLeft,
@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   ListTodo,
+  MoreHorizontal,
   Plus,
   Settings2,
   ShieldCheck,
@@ -629,23 +630,56 @@ function MobileTopBar() {
   );
 }
 
+/** Items that always sit in the mobile dock; the rest go in "เพิ่มเติม". */
+const DOCK_LEFT: NavItemId[] = ["missions", "dashboard"];
+const DOCK_RIGHT: NavItemId[] = ["tasks", "timeline"];
+
 function MobileDock({ showManage }: { showManage: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const projectId = useWorkspaceProjectId(searchParams.get("project"));
   const handleCreate = useCreateAction(showManage);
-  const dockItems = navItems.filter(
-    (item) => item.id !== "manage" || showManage,
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  // Same rule as the sidebar: admin-only pages are hidden from other roles.
+  const allowed = navItems.filter((item) => !item.manageOnly || showManage);
+  const pick = (ids: NavItemId[]) =>
+    ids
+      .map((id) => allowed.find((item) => item.id === id))
+      .filter((item): item is (typeof navItems)[number] => Boolean(item));
+  const left = pick(DOCK_LEFT);
+  const right = pick(DOCK_RIGHT);
+  const more = allowed.filter(
+    (item) => !DOCK_LEFT.includes(item.id) && !DOCK_RIGHT.includes(item.id),
   );
-  const left = dockItems.slice(0, 2);
-  const right = dockItems.slice(2);
+  const moreActive = more.some((item) => item.match(pathname));
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMoreOpen(false);
+      moreButtonRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    moreRef.current?.querySelector<HTMLElement>("a")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
 
   return (
     <nav
       aria-label="เมนูหลัก"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] lg:hidden"
     >
-      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/70 p-1.5 shadow-[0_14px_44px_rgba(15,23,42,0.14)] backdrop-blur-2xl supports-[backdrop-filter]:bg-white/55 sm:gap-1.5 sm:px-2">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-white/80 bg-white/70 p-1.5 shadow-[0_14px_44px_rgba(15,23,42,0.14)] backdrop-blur-2xl supports-[backdrop-filter]:bg-white/55 sm:gap-1.5 sm:px-2">
         {left.map((item) => {
           const Icon = item.icon;
           return (
@@ -688,6 +722,58 @@ function MobileDock({ showManage }: { showManage: boolean }) {
             </NavLink>
           );
         })}
+
+        {more.length > 0 ? (
+          <div ref={moreRef} className="relative">
+            <button
+              ref={moreButtonRef}
+              type="button"
+              onClick={() => setMoreOpen((open) => !open)}
+              aria-label="เพิ่มเติม"
+              title="เพิ่มเติม"
+              aria-expanded={moreOpen}
+              aria-controls="mobile-dock-more"
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition duration-200",
+                moreActive || moreOpen
+                  ? "bg-white text-slate-900 shadow-[0_6px_18px_rgba(15,23,42,0.12)]"
+                  : "text-slate-600 hover:bg-white/60 hover:text-slate-900",
+              )}
+            >
+              <MoreHorizontal className="h-[1.2rem] w-[1.2rem]" strokeWidth={1.75} />
+            </button>
+            {moreOpen ? (
+              <ul
+                id="mobile-dock-more"
+                aria-label="เมนูเพิ่มเติม"
+                className="absolute right-0 bottom-[calc(100%+0.75rem)] w-56 rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-[0_14px_44px_rgba(15,23,42,0.18)] backdrop-blur-2xl"
+              >
+                {more.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.match(pathname);
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={resolveHref(item.id, projectId)}
+                        onClick={() => setMoreOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition",
+                          active
+                            ? "bg-slate-900 text-white"
+                            : "text-slate-700 hover:bg-slate-100",
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </nav>
   );

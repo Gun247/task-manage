@@ -208,6 +208,20 @@ export function TasksPageContent() {
   const filtersOpenRef = useRef(filtersOpen);
   const reduceMotionRef = useRef(false);
   const pageRootRef = useRef<HTMLDivElement>(null);
+  // The summary bar collapses as the list scrolls. Its full height depends on
+  // how the status chips wrap, so measure it instead of guessing a max height.
+  const [dashboardHeight, setDashboardHeight] = useState<number | null>(null);
+  const dashboardObserverRef = useRef<ResizeObserver | null>(null);
+  const measureDashboard = useCallback((node: HTMLDivElement | null) => {
+    dashboardObserverRef.current?.disconnect();
+    dashboardObserverRef.current = null;
+    if (!node) return;
+    const observer = new ResizeObserver(() =>
+      setDashboardHeight(node.offsetHeight),
+    );
+    observer.observe(node);
+    dashboardObserverRef.current = observer;
+  }, []);
 
   useEffect(() => {
     filtersOpenRef.current = filtersOpen;
@@ -266,6 +280,42 @@ export function TasksPageContent() {
   );
 
   const handleContentScrollOffset = applyScrollOffset;
+
+  /**
+   * The page itself never scrolls; only the task list does. Without this, the
+   * wheel does nothing while the pointer is over the summary cards or filters.
+   * Forward it to the list unless something under the pointer scrolls itself.
+   */
+  const forwardWheelToList = useCallback(
+    (event: React.WheelEvent<HTMLDivElement>) => {
+      if (view !== "list" || event.ctrlKey || event.deltaY === 0) return;
+      const root = event.currentTarget;
+      const list = root.querySelector<HTMLElement>("[data-task-list-scroll]");
+      if (!list || list.contains(event.target as Node)) return;
+      for (
+        let el = event.target as HTMLElement | null;
+        el && el !== root;
+        el = el.parentElement
+      ) {
+        const overflowY = getComputedStyle(el).overflowY;
+        if (
+          (overflowY === "auto" || overflowY === "scroll") &&
+          el.scrollHeight > el.clientHeight
+        ) {
+          return;
+        }
+      }
+      const lineHeight = 16;
+      const delta =
+        event.deltaMode === 1
+          ? event.deltaY * lineHeight
+          : event.deltaMode === 2
+            ? event.deltaY * list.clientHeight
+            : event.deltaY;
+      list.scrollBy({ top: delta });
+    },
+    [view],
+  );
 
   useEffect(() => {
     enqueueChromeSmooth();
@@ -888,7 +938,10 @@ export function TasksPageContent() {
   );
   const filterRowMaxHeight = rem((1 - motionProgress) * 8.5);
   const toolbarExtraOpacity = 1 - motionProgress;
-  const dashboardMaxHeight = rem((1 - motionProgress) * 9);
+  const dashboardMaxHeight =
+    dashboardHeight === null
+      ? rem((1 - motionProgress) * 9)
+      : `${Math.ceil((1 - motionProgress) * dashboardHeight)}px`;
   const mainPadY = rem(
     lerp(CHROME_PAD.mainYExpanded, CHROME_PAD.mainYCompact, motionProgress),
   );
@@ -902,6 +955,7 @@ export function TasksPageContent() {
         className={cn(
           fillViewport && "flex h-0 min-h-0 flex-1 flex-col overflow-hidden",
         )}
+        onWheel={forwardWheelToList}
       >
       <div className="z-20 shrink-0 border-b border-slate-200/70 bg-white">
         <div
@@ -1479,6 +1533,7 @@ export function TasksPageContent() {
                 }}
                 aria-hidden={motionProgress > 0.9}
               >
+                <div ref={measureDashboard}>
                 <TaskDashboardBar
                   tasks={tasks}
                   statuses={statuses}
@@ -1499,6 +1554,7 @@ export function TasksPageContent() {
                     }))
                   }
                 />
+                </div>
               </div>
             ) : null}
             {tasksLoading ? (

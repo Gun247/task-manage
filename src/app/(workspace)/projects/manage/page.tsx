@@ -218,6 +218,8 @@ export default function ManageProjectsPage() {
                       size="sm"
                       disabled={deletingId === project.id}
                       onClick={() => requestDelete(project)}
+                      aria-label={`ลบโปรเจกต์ ${project.name}`}
+                      title="ลบโปรเจกต์"
                       className="text-red-500 hover:bg-red-50 hover:text-red-600"
                     >
                       <LoadingButtonContent

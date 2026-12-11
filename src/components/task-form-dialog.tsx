@@ -958,6 +958,8 @@ export function TaskFormDialog({
                       variant="outline"
                       disabled={addingSubtask || !newSubtaskName.trim()}
                       onClick={addSubtask}
+                      aria-label="เพิ่ม subtask"
+                      title="เพิ่ม subtask"
                     >
                       <LoadingButtonContent
                         loading={addingSubtask}

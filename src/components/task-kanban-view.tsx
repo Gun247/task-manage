@@ -243,6 +243,8 @@ function KanbanColumn({
             variant="ghost"
             size="sm"
             onClick={() => onStartCreate(status.id)}
+            aria-label={`สร้าง task ใน ${status.name}`}
+            title={`สร้าง task ใน ${status.name}`}
           >
             <Plus className="h-4 w-4" />
           </Button>

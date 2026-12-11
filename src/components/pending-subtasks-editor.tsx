@@ -106,6 +106,8 @@ export function PendingSubtasksEditor({
             variant="outline"
             disabled={!draft.trim()}
             onClick={onAdd}
+            aria-label="เพิ่ม subtask"
+            title="เพิ่ม subtask"
             className={cn(compact && "h-9")}
           >
             <Plus className="h-4 w-4" />

@@ -238,7 +238,8 @@ export default function TimelinePageContent() {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Fixed-height panes only on desktop; on mobile the whole page scrolls. */}
+      <div className="flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <PageHeader
         icon={<CalendarRange className="h-4 w-4" />}
         title="สรุป Timeline"
@@ -336,7 +337,7 @@ export default function TimelinePageContent() {
         </div>
       </PageHeader>
 
-      <PageMain className="flex min-h-0 flex-1 flex-col overflow-hidden py-3 sm:py-3">
+      <PageMain className="flex flex-col py-3 sm:py-3 lg:min-h-0 lg:flex-1 lg:overflow-hidden">
         {error ? (
           <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
             {error}
@@ -349,7 +350,7 @@ export default function TimelinePageContent() {
         ) : statsLoading ? (
           <LoadingCard label="กำลังโหลด timeline..." />
         ) : (
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
             {tasksLoading || editorLoading ? (
               <LoadingOverlay
                 label={

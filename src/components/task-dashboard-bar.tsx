@@ -41,8 +41,9 @@ export function TaskDashboardBar({
         className,
       )}
     >
-      <div className="flex flex-wrap items-stretch gap-2 sm:gap-3">
-        <div className="flex min-w-[7.5rem] flex-1 items-center gap-3 rounded-xl bg-primary/5 px-3 py-2.5 sm:min-w-[9rem]">
+      {/* Phones: one row that swipes sideways, so the bar stays short and nothing is cut off. */}
+      <div className="-mx-1 flex snap-x items-stretch gap-2 overflow-x-auto overscroll-x-contain px-1 pb-1 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
+        <div className="flex min-w-[7.5rem] shrink-0 snap-start flex-1 sm:shrink items-center gap-3 rounded-xl bg-primary/5 px-3 py-2.5 sm:min-w-[9rem]">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
             <ListTodo className="h-4 w-4" />
           </span>
@@ -54,7 +55,7 @@ export function TaskDashboardBar({
           </div>
         </div>
 
-        <div className="flex min-w-[7.5rem] flex-1 items-center gap-3 rounded-xl bg-emerald-50 px-3 py-2.5 sm:min-w-[9rem]">
+        <div className="flex min-w-[7.5rem] shrink-0 snap-start flex-1 sm:shrink items-center gap-3 rounded-xl bg-emerald-50 px-3 py-2.5 sm:min-w-[9rem]">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
             <CheckCircle2 className="h-4 w-4" />
           </span>
@@ -76,7 +77,7 @@ export function TaskDashboardBar({
               : "กรองเฉพาะ task ที่เกินกำหนด"
           }
           className={cn(
-            "flex min-w-[7.5rem] flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition sm:min-w-[9rem]",
+            "flex min-w-[7.5rem] shrink-0 snap-start flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition sm:min-w-[9rem] sm:shrink",
             overdueActive
               ? "bg-red-100 ring-2 ring-red-400/50"
               : overdue > 0
@@ -117,7 +118,7 @@ export function TaskDashboardBar({
           </div>
         </button>
 
-        <div className="flex min-w-0 flex-[2] flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+        <div className="flex shrink-0 snap-start items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5 sm:min-w-0 sm:flex-[2] sm:shrink sm:flex-wrap">
           {byStatus.map(({ status, count }) => {
             const active = activeStatusId === status.id;
             return (
@@ -132,7 +133,7 @@ export function TaskDashboardBar({
                     : `กรองเฉพาะ ${status.name}`
                 }
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm shadow-sm transition",
+                  "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm shadow-sm transition",
                   active
                     ? "bg-white ring-2 ring-primary/40"
                     : "bg-white hover:bg-slate-50",

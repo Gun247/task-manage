@@ -223,7 +223,7 @@ const DayGroupArticle = memo(function DayGroupArticle({
   onCopied: () => void;
 }) {
   return (
-    <article className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <article className="flex flex-col overflow-hidden rounded-2xl lg:min-h-0 lg:flex-1 border border-slate-200 bg-white shadow-sm">
       <div className="shrink-0 px-4 pt-4 pb-3">
         <p className="text-lg font-semibold text-slate-900">
           {group.date.toLocaleDateString("th-TH", {
@@ -240,7 +240,7 @@ const DayGroupArticle = memo(function DayGroupArticle({
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-4">
+      <div className="space-y-3 px-4 pb-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
         <KindSection
           date={group.date}
           kind="uat"
@@ -462,7 +462,7 @@ export function TimelineSummaryView({
   const lineWidth = Math.max(groups.length - 1, 0) * NAV_ITEM_WIDTH;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
       <div className="flex shrink-0 items-start gap-2 pt-1">
         <div
           ref={navRef}

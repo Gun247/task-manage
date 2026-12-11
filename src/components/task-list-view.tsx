@@ -478,6 +478,7 @@ export function TaskListView({
             : "min-h-0 flex-1 overflow-auto overscroll-contain",
           selectedCount > 0 && "pb-24",
         )}
+        data-task-list-scroll={embedInParentScroll ? undefined : ""}
         onScroll={
           !embedInParentScroll && onScrollOffset
             ? (event) => onScrollOffset(event.currentTarget.scrollTop)
