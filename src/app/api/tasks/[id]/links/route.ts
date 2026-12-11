@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { createTaskLink, listTaskLinks } from "@/lib/db";
 import type { TaskLinkType } from "@/lib/types";
@@ -18,6 +19,8 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const auth = await requireMember(request, "member");
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     const body = await request.json();

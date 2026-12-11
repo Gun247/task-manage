@@ -46,6 +46,8 @@ interface TaskListViewProps {
   projectId: string;
   onEditTask: (task: Task) => void;
   onStatusChange: (taskId: string, statusId: string) => void;
+  /** Statuses this user may pick for the task; others show disabled. */
+  canMoveTo?: (task: Task, status: Status) => boolean;
   onTaskUpdated: (task: Task) => void;
   onSaved: () => void;
   focusCreateTrigger?: number;
@@ -99,6 +101,7 @@ export function TaskListView({
   projectId,
   onEditTask,
   onStatusChange,
+  canMoveTo,
   onTaskUpdated,
   onSaved,
   focusCreateTrigger = 0,
@@ -778,7 +781,15 @@ export function TaskListView({
                         }}
                       >
                         {statuses.map((status) => (
-                          <option key={status.id} value={status.id}>
+                          <option
+                            key={status.id}
+                            value={status.id}
+                            disabled={
+                              status.id !== task.statusId &&
+                              canMoveTo !== undefined &&
+                              !canMoveTo(task, status)
+                            }
+                          >
                             {status.name}
                           </option>
                         ))}

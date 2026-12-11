@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { createSavedFilter, listSavedFilters } from "@/lib/db";
 import type { TaskFilters } from "@/lib/types";
@@ -17,6 +18,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const body = await request.json();
     const saved = await createSavedFilter({

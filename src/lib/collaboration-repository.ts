@@ -31,6 +31,8 @@ export async function createTaskComment(data: {
   taskId: string;
   body: string;
   authorId?: string | null;
+  /** Also notify the task owner (used by "ติดปัญหา" on the missions page). */
+  notifyOwner?: boolean;
 }) {
   const body = data.body.trim();
   if (!body) throw new Error("กรุณากรอกความคิดเห็น");
@@ -58,9 +60,9 @@ export async function createTaskComment(data: {
     },
   });
 
-  const watcherIds = task.watchers
-    .map((w) => w.teamMemberId)
-    .filter((id) => id !== data.authorId);
+  const recipients = new Set(task.watchers.map((w) => w.teamMemberId));
+  if (data.notifyOwner && task.ownerId) recipients.add(task.ownerId);
+  const watcherIds = [...recipients].filter((id) => id !== data.authorId);
   if (watcherIds.length > 0) {
     await prisma.notification.createMany({
       data: watcherIds.map((teamMemberId) => ({

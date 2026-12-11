@@ -1,5 +1,12 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import { deleteTask, getTaskById, updateTask } from "@/lib/db";
+import { deleteTask, getTaskById, listStatuses, updateTask } from "@/lib/db";
+import {
+  canCreateOrEditTasks,
+  isOwnTask,
+  statusChangeDeniedReason,
+} from "@/lib/roles";
+import type { Status, Task } from "@/lib/types";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,10 +26,45 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 }
 
+/** Fields a Viewer may send: a status move (plus the post-release reason it may need). */
+const VIEWER_FIELDS = new Set(["statusId", "postReleaseReason"]);
+
 export async function PATCH(request: Request, context: RouteContext) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     const body = await request.json();
+
+    if (!canCreateOrEditTasks(auth.role)) {
+      const keys = Object.keys(body ?? {});
+      if (
+        typeof body?.statusId !== "string" ||
+        keys.some((key) => !VIEWER_FIELDS.has(key))
+      ) {
+        return NextResponse.json(
+          { error: "Viewer แก้ไขได้เฉพาะสถานะของงานตัวเอง", code: "forbidden" },
+          { status: 403 },
+        );
+      }
+      const current = (await getTaskById(id)) as Task | null;
+      if (!current) {
+        return NextResponse.json({ error: "Task not found" }, { status: 404 });
+      }
+      const statuses = (await listStatuses()) as Status[];
+      const nextStatusName =
+        statuses.find((status) => status.id === body.statusId)?.name ?? "";
+      const denied = statusChangeDeniedReason(auth.role, {
+        ownTask: isOwnTask(current, auth.id),
+        nextStatusName,
+      });
+      if (denied) {
+        return NextResponse.json(
+          { error: denied, code: "forbidden" },
+          { status: 403 },
+        );
+      }
+    }
 
     const task = await updateTask(id, {
       ...(body.name !== undefined ? { name: body.name } : {}),
@@ -86,7 +128,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const auth = await requireMember(request, "administrator");
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     await deleteTask(id);

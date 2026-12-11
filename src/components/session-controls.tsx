@@ -65,6 +65,7 @@ function useSessionNotifications() {
   const unread = items.filter((item) => !item.readAt).length;
 
   function handleLogout() {
+    void fetch("/api/auth/logout", { method: "POST" });
     writeMemberSession(null);
     writeSelectedProjectId(null);
     setNotifyOpen(false);
@@ -82,8 +83,14 @@ function useSessionNotifications() {
     await load();
   }
 
-  async function markOne(id: string) {
-    await fetch(`/api/notifications/${id}`, { method: "PATCH" });
+  async function markOne(item: AppNotification) {
+    if (!item.readAt) {
+      await fetch(`/api/notifications/${item.id}`, { method: "PATCH" });
+    }
+    if (item.taskId) {
+      setNotifyOpen(false);
+      router.push(`/tasks?task=${encodeURIComponent(item.taskId)}`);
+    }
     await load();
   }
 
@@ -115,7 +122,7 @@ function NotificationPanel({
   items: AppNotification[];
   unread: number;
   onMarkAll: () => void;
-  onMarkOne: (id: string) => void;
+  onMarkOne: (item: AppNotification) => void;
   align?: "left" | "right";
   side?: "top" | "bottom";
 }) {
@@ -156,7 +163,7 @@ function NotificationPanel({
                   "w-full rounded-lg px-2 py-2 text-left transition hover:bg-slate-50",
                   !item.readAt && "bg-sky-50/70",
                 )}
-                onClick={() => onMarkOne(item.id)}
+                onClick={() => onMarkOne(item)}
               >
                 <p className="text-xs font-medium text-slate-800">
                   {item.title}
@@ -322,7 +329,7 @@ export function SidebarProfile({
         items={items}
         unread={unread}
         onMarkAll={() => void markAllRead()}
-        onMarkOne={(id) => void markOne(id)}
+        onMarkOne={(item) => void markOne(item)}
         align="right"
         side={isTopbar ? "bottom" : "top"}
       />
@@ -440,7 +447,7 @@ export function SessionControls() {
                       "w-full rounded-lg px-2 py-2 text-left transition hover:bg-slate-50",
                       !item.readAt && "bg-sky-50/70",
                     )}
-                    onClick={() => void markOne(item.id)}
+                    onClick={() => void markOne(item)}
                   >
                     <p className="text-xs font-medium text-slate-800">
                       {item.title}

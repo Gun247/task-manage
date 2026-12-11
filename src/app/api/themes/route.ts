@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import {
   createColorTheme,
@@ -26,6 +27,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireMember(request, "administrator");
+  if (auth instanceof NextResponse) return auth;
   try {
     const body = await request.json();
     const existing = await listColorThemes();

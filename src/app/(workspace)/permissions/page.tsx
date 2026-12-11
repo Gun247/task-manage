@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  KeyRound,
   Minus,
   Pencil,
   Plus,
@@ -115,6 +116,14 @@ export default function PermissionsPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [pendingDelete, setPendingDelete] = useState<TeamMember | null>(null);
+  /** memberId → lockedUntil (ISO) or null; missing key = no PIN set yet. */
+  const [pinStatus, setPinStatus] = useState<Map<string, string | null>>(
+    new Map(),
+  );
+  const [pendingPinReset, setPendingPinReset] = useState<TeamMember | null>(
+    null,
+  );
+  const [resettingPin, setResettingPin] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -137,8 +146,14 @@ export default function PermissionsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchJsonArray<TeamMember>("/api/team-members");
+      const [data, pins] = await Promise.all([
+        fetchJsonArray<TeamMember>("/api/team-members"),
+        fetchJsonArray<{ memberId: string; lockedUntil: string | null }>(
+          "/api/team-members/pin-status",
+        ).catch(() => []),
+      ]);
       setMembers(data);
+      setPinStatus(new Map(pins.map((row) => [row.memberId, row.lockedUntil])));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "ไม่สามารถโหลดรายชื่อสมาชิกได้",
@@ -384,6 +399,38 @@ export default function PermissionsPage() {
       );
     } finally {
       setFormSaving(false);
+    }
+  }
+
+  async function handleConfirmPinReset() {
+    if (!pendingPinReset) return;
+    const target = pendingPinReset;
+    setResettingPin(true);
+    try {
+      const res = await fetch(`/api/team-members/${target.id}/pin`, {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) throw new Error(data?.error || "รีเซ็ต PIN ไม่สำเร็จ");
+      setPinStatus((prev) => {
+        const next = new Map(prev);
+        next.delete(target.id);
+        return next;
+      });
+      setFeedback({
+        tone: "success",
+        text: `รีเซ็ต PIN ของ ${target.nickname} แล้ว ให้เขาตั้ง PIN ใหม่ตอนเข้าสู่ระบบครั้งถัดไป`,
+      });
+      setPendingPinReset(null);
+    } catch (err) {
+      setFeedback({
+        tone: "error",
+        text: err instanceof Error ? err.message : "รีเซ็ต PIN ไม่สำเร็จ",
+      });
+    } finally {
+      setResettingPin(false);
     }
   }
 
@@ -668,6 +715,27 @@ export default function PermissionsPage() {
                               ) : (
                                 <span className="text-slate-400">ยังไม่ระบุ</span>
                               )}
+                              {(() => {
+                                if (!pinStatus.has(member.id)) {
+                                  return (
+                                    <p className="mt-1 font-sans text-[11px] text-slate-400">
+                                      ยังไม่ตั้ง PIN
+                                    </p>
+                                  );
+                                }
+                                const lockedUntil = pinStatus.get(member.id);
+                                if (!lockedUntil) return null;
+                                return (
+                                  <p className="mt-1 font-sans text-[11px] font-medium text-amber-700">
+                                    ล็อกถึง{" "}
+                                    {new Date(lockedUntil).toLocaleTimeString(
+                                      "th-TH",
+                                      { hour: "2-digit", minute: "2-digit" },
+                                    )}{" "}
+                                    น.
+                                  </p>
+                                );
+                              })()}
                             </td>
 
                             <td className="px-4 py-3">
@@ -750,6 +818,22 @@ export default function PermissionsPage() {
                                   aria-label={`แก้ไข ${member.nickname}`}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 rounded-lg p-0 text-slate-500 hover:text-slate-900 disabled:opacity-40"
+                                  disabled={!pinStatus.has(member.id)}
+                                  onClick={() => setPendingPinReset(member)}
+                                  title={
+                                    pinStatus.has(member.id)
+                                      ? "รีเซ็ต PIN (ปลดล็อกด้วย)"
+                                      : "ยังไม่ได้ตั้ง PIN"
+                                  }
+                                  aria-label={`รีเซ็ต PIN ของ ${member.nickname}`}
+                                >
+                                  <KeyRound className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
                                   type="button"
@@ -987,6 +1071,18 @@ export default function PermissionsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingPinReset !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingPinReset(null);
+        }}
+        title={`รีเซ็ต PIN ของ "${pendingPinReset?.nickname ?? ""}"?`}
+        description="PIN เดิมใช้ไม่ได้ทันที และทุกอุปกรณ์ที่เข้าสู่ระบบอยู่จะถูกออกจากระบบ เขาจะตั้ง PIN ใหม่เองตอนเข้าสู่ระบบครั้งถัดไป"
+        confirmLabel="รีเซ็ต PIN"
+        loading={resettingPin}
+        onConfirm={() => void handleConfirmPinReset()}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}

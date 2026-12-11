@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import {
   listNotifications,
@@ -5,9 +6,11 @@ import {
 } from "@/lib/db";
 
 export async function GET(request: Request) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
-    const { searchParams } = new URL(request.url);
-    const teamMemberId = searchParams.get("teamMemberId");
+    // Only the signed-in member's own notifications.
+    const teamMemberId = auth.id;
     if (!teamMemberId) {
       return NextResponse.json(
         { error: "teamMemberId is required" },
@@ -25,10 +28,11 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const body = await request.json();
-    const teamMemberId =
-      typeof body.teamMemberId === "string" ? body.teamMemberId : "";
+    const teamMemberId = auth.id;
     if (!teamMemberId) {
       return NextResponse.json(
         { error: "teamMemberId is required" },

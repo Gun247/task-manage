@@ -1,9 +1,12 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { deleteTaskLink } from "@/lib/db";
 
 type RouteContext = { params: Promise<{ id: string; linkId: string }> };
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const auth = await requireMember(request, "member");
+  if (auth instanceof NextResponse) return auth;
   try {
     const { linkId } = await context.params;
     await deleteTaskLink(linkId);

@@ -1,9 +1,12 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { deleteTaskType, updateTaskType } from "@/lib/db";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const auth = await requireMember(request, "administrator");
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     const body = await request.json();
@@ -21,7 +24,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const auth = await requireMember(request, "administrator");
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     await deleteTaskType(id);

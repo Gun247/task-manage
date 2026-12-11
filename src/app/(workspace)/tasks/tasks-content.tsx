@@ -46,7 +46,7 @@ import { SettingsDialog } from "@/components/settings-dialog";
 import { LoadingCard, LoadingOverlay } from "@/components/ui/loading";
 import { pageInsetX } from "@/components/page-layout";
 import { fetchJsonArray } from "@/lib/fetch-json";
-import { readMemberSession } from "@/lib/current-member";
+import { readCurrentMemberId, readMemberSession } from "@/lib/current-member";
 import {
   HOLD_STATUS_NAME,
   MODIFY_STATUS_NAME,
@@ -58,7 +58,8 @@ import {
 import {
   canCreateOrEditTasks,
   canManageSettings,
-  canTransitionTasks,
+  isOwnTask,
+  statusChangeDeniedReason,
   type MemberRole,
 } from "@/lib/roles";
 import {
@@ -136,6 +137,7 @@ export function TasksPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectFromUrl = searchParams.get("project");
+  const taskFromUrl = searchParams.get("task");
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -170,6 +172,12 @@ export function TasksPageContent() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sessionRole, setSessionRole] = useState<MemberRole>("member");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  // Deep link: /tasks?project=<id>&task=<id> opens that task's dialog.
+  const [initialTaskParam] = useState(taskFromUrl);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(
+    taskFromUrl,
+  );
+  const [lastTaskParam, setLastTaskParam] = useState(taskFromUrl);
   const [focusCreateTrigger, setFocusCreateTrigger] = useState(0);
   const [createDefaultStatusId, setCreateDefaultStatusId] = useState<
     string | undefined
@@ -369,9 +377,15 @@ export function TasksPageContent() {
         return;
       }
 
+      if (initialTaskParam) {
+        // The task link decides the project once the task is looked up.
+        setSelectedProjectId(projectsData[0].id);
+        return;
+      }
+
       router.replace("/projects");
     });
-  }, [loadData, projectFromUrl, router]);
+  }, [loadData, projectFromUrl, router, initialTaskParam]);
 
   const loadSavedFilters = useCallback(async (projectId: string) => {
     if (!projectId) {
@@ -397,8 +411,63 @@ export function TasksPageContent() {
     writeSelectedProjectId(selectedProjectId);
     loadTasks(selectedProjectId);
     void loadSavedFilters(selectedProjectId);
-    router.replace(`/tasks?project=${selectedProjectId}`, { scroll: false });
-  }, [selectedProjectId, loadTasks, loadSavedFilters, router]);
+  }, [selectedProjectId, loadTasks, loadSavedFilters]);
+
+  const openTaskId = taskDialogOpen ? (editingTask?.id ?? null) : null;
+
+  // A new ?task= value (e.g. a notification clicked while already on this page).
+  if (taskFromUrl !== lastTaskParam) {
+    setLastTaskParam(taskFromUrl);
+    if (taskFromUrl && taskFromUrl !== openTaskId) {
+      setPendingTaskId(taskFromUrl);
+    }
+  }
+
+  // Keep the URL in step with the open project and task, so it can be shared.
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    const base = `/tasks?project=${encodeURIComponent(selectedProjectId)}`;
+    router.replace(
+      openTaskId ? `${base}&task=${encodeURIComponent(openTaskId)}` : base,
+      { scroll: false },
+    );
+  }, [selectedProjectId, openTaskId, router]);
+
+  // Open the linked task once tasks are loaded; switch project if it lives elsewhere.
+  useEffect(() => {
+    if (!pendingTaskId || tasksLoading || !selectedProjectId) return;
+    let cancelled = false;
+    const local = tasks.find((task) => task.id === pendingTaskId);
+    const lookup: Promise<Task | null> = local
+      ? Promise.resolve(local)
+      : fetch(`/api/tasks/${encodeURIComponent(pendingTaskId)}`)
+          .then((response) =>
+            response.ok ? (response.json() as Promise<Task>) : null,
+          )
+          .catch(() => null);
+    void lookup.then((target) => {
+      if (cancelled) return;
+      if (!target) {
+        setPendingTaskId(null);
+        setImportMessage({
+          text: "ไม่พบ Task จากลิงก์นี้ อาจถูกลบไปแล้ว",
+          tone: "error",
+        });
+        return;
+      }
+      if (target.projectId !== selectedProjectId) {
+        setSelectedProjectId(target.projectId);
+        return;
+      }
+      setPendingTaskId(null);
+      setEditingTask(target);
+      setCreateDefaultStatusId(undefined);
+      setTaskDialogOpen(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingTaskId, tasks, tasksLoading, selectedProjectId]);
 
   const selectedProject = useMemo(
     () => projects.find((project) => project.id === selectedProjectId),
@@ -649,16 +718,18 @@ export function TasksPageContent() {
   }
 
   async function handleStatusChange(taskId: string, statusId: string) {
-    if (!canTransitionTasks(sessionRole)) {
-      setImportMessage({
-        tone: "error",
-        text: "Role Viewer ไม่สามารถเปลี่ยนสถานะได้",
-      });
-      return;
-    }
     const previous = tasks.find((task) => task.id === taskId);
     const nextStatus = statuses.find((item) => item.id === statusId);
     if (!previous || !nextStatus || previous.statusId === statusId) return;
+
+    const denied = statusChangeDeniedReason(sessionRole, {
+      ownTask: isOwnTask(previous, readCurrentMemberId()),
+      nextStatusName: nextStatus.name,
+    });
+    if (denied) {
+      setImportMessage({ tone: "error", text: denied });
+      return;
+    }
 
     const gateError = getPostReleaseReworkGateError({
       task: previous,
@@ -688,6 +759,15 @@ export function TasksPageContent() {
     }
 
     await applyStatusChange(taskId, statusId, previous, nextStatus);
+  }
+
+  function canMoveTaskTo(task: Task, status: Status) {
+    return (
+      statusChangeDeniedReason(sessionRole, {
+        ownTask: isOwnTask(task, readCurrentMemberId()),
+        nextStatusName: status.name,
+      }) === null
+    );
   }
 
   function openEditTask(task: Task) {
@@ -1429,6 +1509,7 @@ export function TasksPageContent() {
                   projectId={selectedProjectId}
                   onEditTask={openEditTask}
                   onStatusChange={handleStatusChange}
+                  canMoveTo={canMoveTaskTo}
                   onTaskUpdated={handleTaskUpdated}
                   onSaved={handleSaved}
                   focusCreateTrigger={focusCreateTrigger}

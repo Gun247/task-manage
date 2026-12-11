@@ -7,6 +7,7 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
+  Database,
   FolderKanban,
   History,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   Plus,
   Settings2,
   ShieldCheck,
+  Target,
 } from "lucide-react";
 import { AuthGate } from "@/components/auth-gate";
 import { ProjectSwitcher } from "@/components/project-switcher";
@@ -51,13 +53,15 @@ function projectIconGradient(project?: Project | null) {
 const SIDEBAR_COLLAPSED_KEY = "fwf-sidebar-collapsed";
 
 type NavItemId =
+  | "missions"
   | "dashboard"
   | "projects"
   | "tasks"
   | "timeline"
   | "history"
   | "manage"
-  | "permissions";
+  | "permissions"
+  | "backoffice";
 
 const navItems: Array<{
   id: NavItemId;
@@ -66,6 +70,12 @@ const navItems: Array<{
   match: (pathname: string) => boolean;
   manageOnly?: boolean;
 }> = [
+  {
+    id: "missions",
+    label: "ภารกิจของฉัน",
+    icon: Target,
+    match: (pathname) => pathname.startsWith("/missions"),
+  },
   {
     id: "dashboard",
     label: "Dashboard",
@@ -110,6 +120,13 @@ const navItems: Array<{
     match: (pathname) => pathname.startsWith("/permissions"),
     manageOnly: true,
   },
+  {
+    id: "backoffice",
+    label: "Backoffice",
+    icon: Database,
+    match: (pathname) => pathname.startsWith("/backoffice"),
+    manageOnly: true,
+  },
 ];
 
 const navGroups: Array<{
@@ -120,7 +137,7 @@ const navGroups: Array<{
   {
     id: "general",
     label: "ทั่วไป",
-    itemIds: ["dashboard", "projects", "tasks"],
+    itemIds: ["missions", "dashboard", "projects", "tasks"],
   },
   {
     id: "track",
@@ -130,14 +147,16 @@ const navGroups: Array<{
   {
     id: "system",
     label: "ระบบ",
-    itemIds: ["manage", "permissions"],
+    itemIds: ["manage", "permissions", "backoffice"],
   },
 ];
 
 function resolveHref(id: NavItemId, projectId: string | null) {
+  if (id === "missions") return "/missions";
   if (id === "dashboard") return "/dashboard";
   if (id === "manage") return "/projects/manage";
   if (id === "permissions") return "/permissions";
+  if (id === "backoffice") return "/backoffice";
   // Always open the project picker so users can switch projects anytime.
   if (id === "projects") return "/projects";
   if (id === "tasks") {
@@ -541,6 +560,7 @@ function resolvePageTitle(pathname: string) {
   if (pathname.startsWith("/dashboard")) return "Dashboard";
   if (pathname.startsWith("/projects/manage")) return "จัดการโปรเจกต์";
   if (pathname.startsWith("/permissions")) return "จัดการสิทธิ";
+  if (pathname.startsWith("/backoffice")) return "Backoffice";
   if (pathname.startsWith("/projects")) return "เลือกโปรเจกต์";
   if (pathname.startsWith("/tasks")) return "รายการ";
   if (pathname.startsWith("/timeline")) return "สรุป Timeline";
@@ -558,6 +578,9 @@ function resolvePageIcon(pathname: string) {
   }
   if (pathname.startsWith("/permissions")) {
     return <ShieldCheck className={className} />;
+  }
+  if (pathname.startsWith("/backoffice")) {
+    return <Database className={className} />;
   }
   if (pathname.startsWith("/projects")) {
     return <FolderKanban className={className} />;

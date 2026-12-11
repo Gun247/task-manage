@@ -9,7 +9,9 @@ export default function HomePage() {
 
   useEffect(() => {
     const session = readMemberSession();
-    router.replace(session ? "/projects" : "/login");
+    router.replace(
+      !session ? "/login" : session.role === "viewer" ? "/missions" : "/projects",
+    );
   }, [router]);
 
   return (

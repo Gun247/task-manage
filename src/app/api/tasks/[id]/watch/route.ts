@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { listTaskWatchers, setTaskWatching } from "@/lib/db";
 
@@ -17,11 +18,13 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PUT(request: Request, context: RouteContext) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const teamMemberId =
-      typeof body.teamMemberId === "string" ? body.teamMemberId : "";
+    // Members can only watch / unwatch for themselves.
+    const teamMemberId = auth.id;
     const watching = Boolean(body.watching);
     if (!teamMemberId) {
       return NextResponse.json(

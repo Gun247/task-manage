@@ -35,6 +35,8 @@ import {
 } from "@/lib/default-statuses";
 import {
   canCreateOrEditTasks,
+  isOwnTask,
+  statusChangeDeniedReason,
   canDeleteTasks,
 } from "@/lib/roles";
 import {
@@ -55,7 +57,15 @@ import type {
 import { parseTaskTypes } from "@/lib/task-types";
 import { taskSourceLabel } from "@/lib/task-source";
 import { cn } from "@/lib/utils";
-import { Bell, BellOff, CheckSquare, Plus, Trash2 } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  Check,
+  CheckSquare,
+  Link2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 interface TaskFormDialogProps {
   open: boolean;
@@ -122,9 +132,23 @@ export function TaskFormDialog({
   const [dialogTab, setDialogTab] = useState("details");
   const [watching, setWatching] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const session = readMemberSession();
   const canEdit = canCreateOrEditTasks(session?.role ?? "viewer");
   const canDelete = canDeleteTasks(session?.role ?? "viewer");
+  const sessionRole = session?.role ?? "viewer";
+  // Viewers may only move their own task to In Progress / UAT.
+  const viewerCanMoveStatus =
+    !canEdit && Boolean(task) && isOwnTask(task ?? {}, session?.id);
+  function statusOptionDisabled(statusId: string, statusName: string) {
+    if (canEdit || !task || statusId === task.statusId) return false;
+    return (
+      statusChangeDeniedReason(sessionRole, {
+        ownTask: viewerCanMoveStatus,
+        nextStatusName: statusName,
+      }) !== null
+    );
+  }
 
   const parentAssignees = teamMembers.filter((member) =>
     form.assigneeIds.includes(member.id),
@@ -202,6 +226,18 @@ export function TaskFormDialog({
   }, [open, task, priorities, statuses, taskTypes, defaultStatusId]);
 
   const [formError, setFormError] = useState<string | null>(null);
+
+  async function copyTaskLink() {
+    if (!task) return;
+    const url = `${window.location.origin}/tasks?project=${encodeURIComponent(task.projectId)}&task=${encodeURIComponent(task.id)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setFormError("คัดลอกลิงก์ไม่สำเร็จ");
+    }
+  }
 
   async function toggleWatch() {
     if (!task || watchBusy) return;
@@ -315,8 +351,43 @@ export function TaskFormDialog({
     }
   }
 
+  async function saveViewerStatus() {
+    if (!task || form.statusId === task.statusId) return;
+    const nextStatus =
+      statuses.find((item) => item.id === form.statusId)?.name ?? "";
+    const denied = statusChangeDeniedReason(sessionRole, {
+      ownTask: viewerCanMoveStatus,
+      nextStatusName: nextStatus,
+    });
+    const gateError =
+      denied ??
+      getPostReleaseReworkGateError({
+        task,
+        nextStatusName: nextStatus,
+        statusChanged: true,
+      });
+    if (gateError) {
+      setFormError(gateError);
+      return;
+    }
+    const payload = { statusId: form.statusId };
+    if (
+      isPostReleaseFlowChange({
+        task,
+        nextStatusId: form.statusId,
+        statusProvided: true,
+      })
+    ) {
+      setPendingPayload(payload);
+      setPostReleaseReasonOpen(true);
+      return;
+    }
+    await saveTask(payload);
+  }
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!canEdit) return;
 
     const draftName = newSubtaskName.trim();
     const createSubtasks = !task
@@ -484,26 +555,46 @@ export function TaskFormDialog({
                 </DialogDescription>
               </div>
               {task ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  disabled={watchBusy}
-                  onClick={() => void toggleWatch()}
-                >
-                  {watching ? (
-                    <>
-                      <Bell className="h-3.5 w-3.5" />
-                      Watching
-                    </>
-                  ) : (
-                    <>
-                      <BellOff className="h-3.5 w-3.5" />
-                      Watch
-                    </>
-                  )}
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-live="polite"
+                    onClick={() => void copyTaskLink()}
+                  >
+                    {linkCopied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        คัดลอกแล้ว
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5" />
+                        คัดลอกลิงก์
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={watchBusy}
+                    onClick={() => void toggleWatch()}
+                  >
+                    {watching ? (
+                      <>
+                        <Bell className="h-3.5 w-3.5" />
+                        Watching
+                      </>
+                    ) : (
+                      <>
+                        <BellOff className="h-3.5 w-3.5" />
+                        Watch
+                      </>
+                    )}
+                  </Button>
+                </div>
               ) : null}
             </div>
           </DialogHeader>
@@ -606,11 +697,20 @@ export function TaskFormDialog({
                   }
                 >
                   {statuses.map((status) => (
-                    <option key={status.id} value={status.id}>
+                    <option
+                      key={status.id}
+                      value={status.id}
+                      disabled={statusOptionDisabled(status.id, status.name)}
+                    >
                       {status.name}
                     </option>
                   ))}
                 </Select>
+                {viewerCanMoveStatus ? (
+                  <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                    Viewer ย้ายงานของตัวเองได้เฉพาะ In Progress หรือ UAT
+                  </p>
+                ) : null}
                 {(() => {
                   if (!task || !isReleasedLaneStatus(task.status?.name)) {
                     return null;
@@ -959,6 +1059,20 @@ export function TaskFormDialog({
                     loadingText="กำลังบันทึก..."
                   >
                     บันทึก
+                  </LoadingButtonContent>
+                </Button>
+              ) : viewerCanMoveStatus ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={saving || form.statusId === task?.statusId}
+                  onClick={() => void saveViewerStatus()}
+                >
+                  <LoadingButtonContent
+                    loading={saving}
+                    loadingText="กำลังบันทึก..."
+                  >
+                    บันทึกสถานะ
                   </LoadingButtonContent>
                 </Button>
               ) : (

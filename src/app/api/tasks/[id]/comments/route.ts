@@ -1,3 +1,4 @@
+import { requireMember } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { createTaskComment, listTaskComments } from "@/lib/db";
 
@@ -17,16 +18,17 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const auth = await requireMember(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await context.params;
     const body = await request.json();
     const comment = await createTaskComment({
       taskId: id,
       body: typeof body.body === "string" ? body.body : "",
-      authorId:
-        typeof body.authorId === "string" && body.authorId
-          ? body.authorId
-          : null,
+      // Always the signed-in member, never an id from the request body.
+      authorId: auth.id,
+      notifyOwner: body.notifyOwner === true,
     });
     return NextResponse.json(comment, { status: 201 });
   } catch (error) {

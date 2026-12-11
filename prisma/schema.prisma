@@ -47,6 +47,7 @@ model TeamMember {
   comments   TaskComment[]
   watches    TaskWatcher[]
   notifications Notification[]
+  credential MemberCredential?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
@@ -269,4 +270,18 @@ model TaskAssignee {
 
   @@unique([taskId, teamMemberId])
   @@index([taskId, sortOrder])
+}
+
+/// PIN sign-in for a team member. Kept apart from TeamMember so the
+/// Excel / Sheets backends are not affected.
+model MemberCredential {
+  memberId       String     @id
+  pinHash        String
+  failedCount    Int        @default(0)
+  lockedUntil    DateTime?
+  /// Bumped on PIN reset so older session cookies stop working.
+  sessionVersion Int        @default(1)
+  member         TeamMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
