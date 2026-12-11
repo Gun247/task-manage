@@ -402,6 +402,23 @@ export default function PermissionsPage() {
     }
   }
 
+  /** Preset colors plus custom ones members already use, so they can be reused. */
+  const colorChoices = useMemo(() => {
+    const seen = new Set(AVATAR_COLORS.map((c) => c.toLowerCase()));
+    const extra: string[] = [];
+    for (const member of members) {
+      const c = (member.color || "").trim();
+      if (/^#[0-9a-f]{6}$/i.test(c) && !seen.has(c.toLowerCase())) {
+        seen.add(c.toLowerCase());
+        extra.push(c.toUpperCase());
+      }
+    }
+    return [...AVATAR_COLORS, ...extra];
+  }, [members]);
+  const isCustomColor = !colorChoices.some(
+    (c) => c.toLowerCase() === form.color.toLowerCase(),
+  );
+
   async function handleConfirmPinReset() {
     if (!pendingPinReset) return;
     const target = pendingPinReset;
@@ -1035,22 +1052,49 @@ export default function PermissionsPage() {
               <span className="text-xs font-medium text-slate-700">
                 สีอวาตาร์
               </span>
-              <div className="flex flex-wrap gap-2">
-                {AVATAR_COLORS.map((c) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {colorChoices.map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => setForm((prev) => ({ ...prev, color: c }))}
                     className={cn(
                       "h-7 w-7 rounded-full transition",
-                      form.color === c
+                      form.color.toLowerCase() === c.toLowerCase()
                         ? "scale-110 ring-2 ring-slate-900 ring-offset-2"
                         : "hover:scale-105",
                     )}
                     style={{ backgroundColor: c }}
                     aria-label={`เลือกสี ${c}`}
+                    aria-pressed={form.color.toLowerCase() === c.toLowerCase()}
                   />
                 ))}
+                <label
+                  className={cn(
+                    "relative flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white transition hover:scale-105 focus-within:ring-2 focus-within:ring-primary/40 focus-within:ring-offset-2",
+                    isCustomColor && "scale-110 ring-2 ring-slate-900 ring-offset-2",
+                  )}
+                  style={{
+                    background: isCustomColor
+                      ? form.color
+                      : "conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #6366f1, #d946ef, #ef4444)",
+                  }}
+                  title="เลือกสีอื่นเอง"
+                >
+                  <Plus className="h-3.5 w-3.5 drop-shadow" aria-hidden />
+                  <input
+                    type="color"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    value={/^#[0-9a-f]{6}$/i.test(form.color) ? form.color : "#6bb82a"}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, color: event.target.value.toUpperCase() }))
+                    }
+                    aria-label="เลือกสีอื่นเอง"
+                  />
+                </label>
+                <span className="font-mono text-[11px] text-slate-500">
+                  {form.color.toUpperCase()}
+                </span>
               </div>
             </div>
 
