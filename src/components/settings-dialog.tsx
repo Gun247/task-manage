@@ -812,7 +812,7 @@ export function SettingsDialog({
           className="flex min-h-0 flex-1 flex-col md:flex-row"
         >
           <div className="shrink-0 overflow-x-auto border-b border-slate-100 bg-slate-50/70 px-3 py-2 md:w-52 md:overflow-x-visible md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
-            <TabsList className="inline-flex h-auto w-max gap-1 bg-transparent p-0 md:flex md:w-full md:flex-col md:items-stretch md:gap-1">
+            <TabsList indicator={false} className="inline-flex h-auto w-max gap-1 bg-transparent p-0 md:flex md:w-full md:flex-col md:items-stretch md:gap-1">
               {navTabs.map((item) => {
                 const Icon = item.icon;
                 return (

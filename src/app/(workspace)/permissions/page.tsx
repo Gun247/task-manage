@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import Link from "next/link";
 import {
   Check,
@@ -551,7 +552,7 @@ export default function PermissionsPage() {
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">สมาชิกทั้งหมด</p>
                   <p className="text-xl font-bold text-slate-900">
-                    {counts.total}
+                    <AnimatedNumber value={counts.total} />
                   </p>
                 </div>
               </GlassPanel>
@@ -563,7 +564,7 @@ export default function PermissionsPage() {
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">Administrator</p>
                   <p className="text-xl font-bold text-slate-900">
-                    {counts.admin}
+                    <AnimatedNumber value={counts.admin} />
                   </p>
                 </div>
               </GlassPanel>
@@ -575,7 +576,7 @@ export default function PermissionsPage() {
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">Member</p>
                   <p className="text-xl font-bold text-slate-900">
-                    {counts.member}
+                    <AnimatedNumber value={counts.member} />
                   </p>
                 </div>
               </GlassPanel>
@@ -587,7 +588,7 @@ export default function PermissionsPage() {
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">Viewer / ปิดใช้งาน</p>
                   <p className="text-xl font-bold text-slate-900">
-                    {counts.viewer}
+                    <AnimatedNumber value={counts.viewer} />
                     {counts.inactive > 0 ? (
                       <span className="ml-1.5 text-xs font-medium text-slate-400">
                         ({counts.inactive} ปิด)

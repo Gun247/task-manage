@@ -1,6 +1,7 @@
 "use client";
 
 import type { Status, Task } from "@/lib/types";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { cn, isTaskOverdue } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, ListTodo } from "lucide-react";
 
@@ -49,7 +50,7 @@ export function TaskDashboardBar({
             <p className="text-caption font-medium tracking-wide text-slate-500 uppercase">
               ทั้งหมด
             </p>
-            <p className="text-xl font-bold text-primary">{total}</p>
+            <p className="text-xl font-bold text-primary"><AnimatedNumber value={total} /></p>
           </div>
         </div>
 
@@ -61,7 +62,7 @@ export function TaskDashboardBar({
             <p className="text-caption font-medium tracking-wide text-emerald-700/70 uppercase">
               เสร็จแล้ว
             </p>
-            <p className="text-xl font-bold text-emerald-700">{done}</p>
+            <p className="text-xl font-bold text-emerald-700"><AnimatedNumber value={done} /></p>
           </div>
         </div>
 
@@ -111,7 +112,7 @@ export function TaskDashboardBar({
                   : "text-slate-700",
               )}
             >
-              {overdue}
+              <AnimatedNumber value={overdue} />
             </p>
           </div>
         </button>

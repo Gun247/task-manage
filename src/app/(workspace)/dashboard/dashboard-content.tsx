@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -388,7 +389,7 @@ function SummaryCard({
             {label}
           </p>
           <p className={`text-2xl font-bold tracking-tight ${tones.value}`}>
-            {value}
+            <AnimatedNumber value={value} />
           </p>
         </div>
       </div>

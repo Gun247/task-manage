@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ProjectSwitcher } from "@/components/project-switcher";
 import { Button } from "@/components/ui/button";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import {
@@ -946,16 +947,21 @@ export function TasksPageContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div className="inline-flex h-9 w-full items-center rounded-xl bg-slate-100/90 p-1 sm:w-auto">
+              <div className="relative inline-flex h-9 w-full items-center rounded-xl bg-slate-100/90 p-1 sm:w-auto">
+                <SlidingIndicator
+                  activeSelector=":scope > [aria-pressed=true]"
+                  className="rounded-lg bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+                />
                 {views.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setView(item.id)}
+                    aria-pressed={view === item.id}
                     className={cn(
-                      "inline-flex h-full flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium transition sm:flex-none sm:px-3.5",
+                      "relative z-[1] inline-flex h-full flex-1 items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none sm:px-3.5",
                       view === item.id
-                        ? "bg-white text-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+                        ? "text-slate-900"
                         : "text-slate-500 hover:text-slate-700",
                     )}
                   >
