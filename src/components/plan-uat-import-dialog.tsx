@@ -363,27 +363,27 @@ export function PlanUatImportDialog({
           </p>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6">
           {previewing ? (
-            <div className="flex min-h-48 items-center justify-center">
+            <div className="flex min-h-48 flex-1 items-center justify-center">
               <Loading label="กำลังดึงจากชีท Plan UAT..." />
             </div>
           ) : previewQuery === null ? (
-            <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 px-6 text-center text-sm text-slate-500">
+            <div className="flex min-h-48 flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-6 text-center text-sm text-slate-500">
               เลือกช่วงวันที่ แล้วกดดูตัวอย่าง
               รายการที่วันที่ UAT หรือ PRD อยู่ในช่วงจะแสดงในตาราง
             </div>
           ) : rows.length === 0 ? (
-            <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 px-6 text-center text-sm text-slate-500">
+            <div className="flex min-h-48 flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-6 text-center text-sm text-slate-500">
               ไม่พบรายการในช่วงนี้ จากทั้งหมด{" "}
               {sourceCount.toLocaleString("th-TH")} รายการในชีท
             </div>
           ) : (
-            <div className="overflow-auto rounded-xl border border-slate-200">
-              <table className="w-full table-fixed border-collapse text-sm">
-                <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
+            <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200">
+              <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
+                <thead className="text-left text-xs font-medium tracking-wide text-slate-500 uppercase">
                   <tr>
-                    <th className="w-10 px-3 py-2">
+                    <th className="sticky top-0 z-10 w-10 border-b border-slate-200 bg-slate-50 px-3 py-2">
                       <input
                         ref={selectAllRef}
                         type="checkbox"
@@ -394,11 +394,21 @@ export function PlanUatImportDialog({
                         onChange={(event) => toggleAllNew(event.target.checked)}
                       />
                     </th>
-                    <th className="px-3 py-2">งาน</th>
-                    <th className="w-[22%] px-3 py-2">ช่วงในชีท</th>
-                    <th className="w-24 px-3 py-2">UAT</th>
-                    <th className="w-24 px-3 py-2">PRD</th>
-                    <th className="w-40 px-3 py-2">สถานะ</th>
+                    <th className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                      งาน
+                    </th>
+                    <th className="sticky top-0 z-10 w-[22%] border-b border-slate-200 bg-slate-50 px-3 py-2">
+                      ช่วงในชีท
+                    </th>
+                    <th className="sticky top-0 z-10 w-24 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                      UAT
+                    </th>
+                    <th className="sticky top-0 z-10 w-24 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                      PRD
+                    </th>
+                    <th className="sticky top-0 z-10 w-40 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                      สถานะ
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -408,11 +418,10 @@ export function PlanUatImportDialog({
                       <tr
                         key={`${row.sheetRow}-${row.name}`}
                         className={cn(
-                          "border-t border-slate-100",
                           row.alreadyExists && "bg-slate-50 text-slate-400",
                         )}
                       >
-                        <td className="px-3 py-2 align-middle">
+                        <td className="border-b border-slate-100 px-3 py-2 align-middle">
                           <input
                             type="checkbox"
                             className="h-4 w-4 accent-primary"
@@ -426,7 +435,7 @@ export function PlanUatImportDialog({
                             }
                           />
                         </td>
-                        <td className="px-3 py-2 align-middle">
+                        <td className="border-b border-slate-100 px-3 py-2 align-middle">
                           <p
                             className={cn(
                               "font-medium break-words",
@@ -442,18 +451,18 @@ export function PlanUatImportDialog({
                           ) : null}
                         </td>
                         <td
-                          className="truncate px-3 py-2 align-middle text-slate-600"
+                          className="truncate border-b border-slate-100 px-3 py-2 align-middle text-slate-600"
                           title={row.section}
                         >
                           {row.section || "-"}
                         </td>
-                        <td className="px-3 py-2 align-middle whitespace-nowrap">
+                        <td className="border-b border-slate-100 px-3 py-2 align-middle whitespace-nowrap">
                           {formatDate(row.uatDate)}
                         </td>
-                        <td className="px-3 py-2 align-middle whitespace-nowrap">
+                        <td className="border-b border-slate-100 px-3 py-2 align-middle whitespace-nowrap">
                           {formatDate(row.prdDate)}
                         </td>
-                        <td className="px-3 py-2 align-middle">
+                        <td className="border-b border-slate-100 px-3 py-2 align-middle">
                           {row.alreadyExists ? (
                             <span className="text-xs">ไม่นำเข้า</span>
                           ) : (
